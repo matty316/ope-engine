@@ -31,7 +31,8 @@ vk_context: VkContext
 @(private)
 init_vulkan :: proc() {
 	init_device()
-	init_swapchain()
+	get_queues()
+	create_swapchain()
 }
 
 @(private)
@@ -62,10 +63,13 @@ init_device :: proc() {
 	)
 
 	features_11 := vk.PhysicalDeviceVulkan11Features {
+		sType                = .PHYSICAL_DEVICE_VULKAN_1_1_FEATURES,
 		shaderDrawParameters = true,
+		storageInputOutput16 = false,
 	}
 
 	features_13 := vk.PhysicalDeviceVulkan13Features {
+		sType            = .PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,
 		dynamicRendering = true,
 	}
 
@@ -100,12 +104,7 @@ init_device :: proc() {
 }
 
 @(private)
-init_swapchain :: proc() {
-	create_swapchain(SCREEN_WIDTH, SCREEN_HEIGHT)
-}
-
-@(private)
-create_swapchain :: proc(w, h: u32) {
+create_swapchain :: proc() {
 	builder: vkb.Swapchain_Builder
 	vkb.swapchain_builder_init(&builder, vk_context.device, vk_context.surface)
 
@@ -116,7 +115,7 @@ create_swapchain :: proc(w, h: u32) {
 		vk.SurfaceFormatKHR{format = swapchain_image_format, colorSpace = .SRGB_NONLINEAR},
 	)
 	vkb.swapchain_builder_set_desired_present_mode(&builder, vk.PresentModeKHR.FIFO)
-	vkb.swapchain_builder_set_desired_extent(&builder, w, h)
+	vkb.swapchain_builder_set_desired_extent(&builder, SCREEN_WIDTH, SCREEN_HEIGHT)
 	vkb.swapchain_builder_add_image_usage_flags(&builder, {vk.ImageUsageFlag.TRANSFER_DST})
 
 	check(
