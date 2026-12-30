@@ -14,41 +14,6 @@ import vk "vendor:vulkan"
 init_device :: proc() {
 	sdl_ok := sdl.Init({.VIDEO, .AUDIO, .GAMEPAD})
 
-	// annoying mac workaround
-	when ODIN_OS == .Darwin {
-		loaded := false
-		if base := sdl.GetBasePath(); base != nil {
-			local_lib, err := filepath.join(
-				{string(base), "vulkan", "libvulkan.1.dylib"},
-				context.temp_allocator,
-			)
-			assert(err == nil)
-			if os.exists(local_lib) {
-				loaded = sdl.Vulkan_LoadLibrary(
-					strings.clone_to_cstring(local_lib, context.temp_allocator),
-				)
-			}
-		}
-		if !loaded {
-			if sdk, ok := os.lookup_env("VULKAN_SDK", context.temp_allocator); ok && len(sdk) > 0 {
-				sdk_lib, err := filepath.join(
-					{sdk, "lib", "libvulkan.1.dylib"},
-					context.temp_allocator,
-				)
-
-				assert(err == nil)
-				loaded = sdl.Vulkan_LoadLibrary(
-					strings.clone_to_cstring(sdk_lib, context.temp_allocator),
-				)
-			}
-		}
-		if !loaded {
-			sdl.Vulkan_LoadLibrary("/usr/local/lib/libvulkan.1.dylib")
-		}
-	} else {
-		sdl.Vulkan_LoadLibrary(nil)
-	}
-
 	assert(sdl_ok)
 
 	vk_context.window = sdl.CreateWindow("ope", SCREEN_WIDTH, SCREEN_HEIGHT, {.VULKAN, .RESIZABLE})
