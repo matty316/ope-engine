@@ -1,0 +1,89 @@
+package ope
+
+import "core:fmt"
+import "core:os"
+
+import vkb "../lib/vkb"
+import sdl "vendor:sdl3"
+import vk "vendor:vulkan"
+
+@(private)
+MAX_FRAMES_IN_FLIGHT :: 2
+
+@(private)
+VkContext :: struct {
+	window:                ^sdl.Window,
+	instance:              vkb.Instance,
+	physical_device:       vkb.Physical_Device,
+	device:                vkb.Device,
+	surface:               vk.SurfaceKHR,
+	debug_messenger:       vk.DebugUtilsMessengerEXT,
+	swapchain:             vkb.Swapchain,
+	swapchain_images:      []vk.Image,
+	swapchain_image_views: []vk.ImageView,
+	graphics_queue:        vk.Queue,
+	present_queue:         vk.Queue,
+	pipeline_layout:       vk.PipelineLayout,
+	graphics_pipeline:     vk.Pipeline,
+	command_pool:          vk.CommandPool,
+	command_buffers:       [MAX_FRAMES_IN_FLIGHT]vk.CommandBuffer,
+	present_semaphores:    [MAX_FRAMES_IN_FLIGHT]vk.Semaphore,
+	render_semaphores:     [dynamic]vk.Semaphore,
+	draw_fences:           [MAX_FRAMES_IN_FLIGHT]vk.Fence,
+	frame_index:           u32,
+	frambuffer_resized:    bool,
+}
+
+@(private)
+vk_context: VkContext
+
+@(private)
+init_vulkan :: proc() {
+	init_device()
+	get_queues()
+	create_swapchain()
+	create_image_views()
+	create_graphics_pipeline()
+	create_command_pool()
+	create_command_buffer()
+	create_sync_objects()
+}
+
+@(private)
+vk_cleanup :: proc() {
+	vk.DeviceWaitIdle(vk_context.device.vk_device)
+
+	for i in 0 ..< len(vk_context.swapchain_images) {
+		vk.DestroySemaphore(vk_context.device.vk_device, vk_context.render_semaphores[i], nil)
+	}
+
+	for i in 0 ..< MAX_FRAMES_IN_FLIGHT {
+		vk.DestroySemaphore(vk_context.device.vk_device, vk_context.present_semaphores[i], nil)
+		vk.DestroyFence(vk_context.device.vk_device, vk_context.draw_fences[i], nil)
+	}
+	vk.DestroyCommandPool(vk_context.device.vk_device, vk_context.command_pool, nil)
+	vk.DestroyPipeline(vk_context.device.vk_device, vk_context.graphics_pipeline, nil)
+	vk.DestroyPipelineLayout(vk_context.device.vk_device, vk_context.pipeline_layout, nil)
+	destroy_swapchain()
+	vk.DestroySurfaceKHR(vk_context.instance.vk_instance, vk_context.surface, nil)
+	vkb.destroy_physical_device(&vk_context.physical_device)
+	vkb.destroy_device(&vk_context.device)
+	vkb.destroy_instance(&vk_context.instance)
+	sdl.DestroyWindow(vk_context.window)
+}
+
+@(private)
+vk_check :: proc(result: vk.Result, message: string) {
+	if result != .SUCCESS {
+		fmt.eprintln(message)
+		os.exit(1)
+	}
+}
+
+@(private)
+check :: proc(err: vkb.Error, message: string) {
+	if err != nil {
+		fmt.eprintfln("%s: %#v", message, err)
+		os.exit(1)
+	}
+}

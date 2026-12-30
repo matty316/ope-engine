@@ -1838,6 +1838,7 @@ physical_device_selector_populate_device_details :: proc(
 
 	instance_is_1_1 := self.instance_version >= vk.API_VERSION_1_1
 	if len(features_chain) > 0 && (instance_is_1_1 || self.properties2_ext_enabled) {
+
 		// Setup the pNext chain
 		local_features := generic_features_setup_pnext_chain(features_chain)
 

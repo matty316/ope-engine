@@ -1,0 +1,149 @@
+package ope
+
+import "core:slice"
+
+import vk "vendor:vulkan"
+
+@(private)
+SHADER :: #load("../shaders/shader.spv")
+
+@(private)
+create_graphics_pipeline :: proc() {
+	shader_module := create_shader_module(SHADER)
+	defer vk.DestroyShaderModule(vk_context.device.vk_device, shader_module, nil)
+	vert_shader_stage_info := vk.PipelineShaderStageCreateInfo {
+		sType  = .PIPELINE_SHADER_STAGE_CREATE_INFO,
+		stage  = {.VERTEX},
+		module = shader_module,
+		pName  = "vertMain",
+	}
+	frag_shader_stage_info := vk.PipelineShaderStageCreateInfo {
+		sType  = .PIPELINE_SHADER_STAGE_CREATE_INFO,
+		stage  = {.FRAGMENT},
+		module = shader_module,
+		pName  = "fragMain",
+	}
+	shader_stages: []vk.PipelineShaderStageCreateInfo = {
+		vert_shader_stage_info,
+		frag_shader_stage_info,
+	}
+
+	dynamic_states: []vk.DynamicState = {vk.DynamicState.VIEWPORT, vk.DynamicState.SCISSOR}
+	dynamic_state := vk.PipelineDynamicStateCreateInfo {
+		sType             = .PIPELINE_DYNAMIC_STATE_CREATE_INFO,
+		dynamicStateCount = u32(len(dynamic_states)),
+		pDynamicStates    = raw_data(dynamic_states),
+	}
+
+	vertex_input_info := vk.PipelineVertexInputStateCreateInfo {
+		sType = .PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
+	}
+
+	input_assembly := vk.PipelineInputAssemblyStateCreateInfo {
+		sType    = .PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO,
+		topology = .TRIANGLE_LIST,
+	}
+
+	viewport_state := vk.PipelineViewportStateCreateInfo {
+		sType         = .PIPELINE_VIEWPORT_STATE_CREATE_INFO,
+		viewportCount = 1,
+		scissorCount  = 1,
+	}
+
+	rasterizer := vk.PipelineRasterizationStateCreateInfo {
+		sType                   = .PIPELINE_RASTERIZATION_STATE_CREATE_INFO,
+		depthClampEnable        = false,
+		rasterizerDiscardEnable = false,
+		polygonMode             = .FILL,
+		cullMode                = {.BACK},
+		frontFace               = .CLOCKWISE,
+		depthBiasEnable         = false,
+		lineWidth               = 1,
+	}
+
+	multisampling := vk.PipelineMultisampleStateCreateInfo {
+		sType                = .PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
+		rasterizationSamples = {._1},
+		sampleShadingEnable  = false,
+	}
+
+	color_blend_attachment := vk.PipelineColorBlendAttachmentState {
+		blendEnable    = false,
+		colorWriteMask = {.R, .G, .B, .A},
+	}
+
+	color_blending := vk.PipelineColorBlendStateCreateInfo {
+		sType           = .PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
+		logicOpEnable   = false,
+		logicOp         = .COPY,
+		attachmentCount = 1,
+		pAttachments    = &color_blend_attachment,
+	}
+
+	pipeline_layout_create_info := vk.PipelineLayoutCreateInfo {
+		sType                  = .PIPELINE_LAYOUT_CREATE_INFO,
+		setLayoutCount         = 0,
+		pushConstantRangeCount = 0,
+	}
+
+	vk_check(
+		vk.CreatePipelineLayout(
+			vk_context.device.vk_device,
+			&pipeline_layout_create_info,
+			nil,
+			&vk_context.pipeline_layout,
+		),
+		"unable to create pipeline layout",
+	)
+
+	rendering_create_info := vk.PipelineRenderingCreateInfo {
+		sType                   = .PIPELINE_RENDERING_CREATE_INFO,
+		colorAttachmentCount    = 1,
+		pColorAttachmentFormats = &vk_context.swapchain.vk_image_format,
+	}
+
+	graphics_pipeline_create_info := vk.GraphicsPipelineCreateInfo {
+		sType               = .GRAPHICS_PIPELINE_CREATE_INFO,
+		stageCount          = u32(len(shader_stages)),
+		pStages             = raw_data(shader_stages),
+		pVertexInputState   = &vertex_input_info,
+		pInputAssemblyState = &input_assembly,
+		pViewportState      = &viewport_state,
+		pRasterizationState = &rasterizer,
+		pMultisampleState   = &multisampling,
+		pColorBlendState    = &color_blending,
+		pDynamicState       = &dynamic_state,
+		layout              = vk_context.pipeline_layout,
+		renderPass          = 0,
+		pNext               = &rendering_create_info,
+	}
+
+	vk_check(
+		vk.CreateGraphicsPipelines(
+			vk_context.device.vk_device,
+			0,
+			1,
+			&graphics_pipeline_create_info,
+			nil,
+			&vk_context.graphics_pipeline,
+		),
+		"unable to create pipeline",
+	)
+}
+
+@(private)
+create_shader_module :: proc(code: []byte) -> (module: vk.ShaderModule) {
+	as_u32 := slice.reinterpret([]u32, code)
+
+	create_info := vk.ShaderModuleCreateInfo {
+		sType    = .SHADER_MODULE_CREATE_INFO,
+		codeSize = len(code),
+		pCode    = raw_data(as_u32),
+	}
+
+	vk_check(
+		vk.CreateShaderModule(vk_context.device.vk_device, &create_info, nil, &module),
+		"unable to create shader module",
+	)
+	return
+}
