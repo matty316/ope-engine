@@ -4,4 +4,5 @@ import "../ope"
 
 main :: proc() {
 	ope.init()
+	ope.cleanup()
 }

@@ -14,9 +14,13 @@ SCREEN_HEIGHT :: 600
 VkContext :: struct {
 	window:          ^sdl.Window,
 	instance:        vkb.Instance,
-	surface:         vk.SurfaceKHR,
 	physical_device: vkb.Physical_Device,
 	device:          vkb.Device,
+	surface:         vk.SurfaceKHR,
+	debug_messenger: vk.DebugUtilsMessengerEXT,
+	swapchain:       vkb.Swapchain,
+	graphics_queue:  vk.Queue,
+	present_queue:   vk.Queue,
 }
 
 @(private)
@@ -43,11 +47,9 @@ create_instance :: proc() {
 		vkb.instance_builder_enable_validation_layers(&builder)
 		vkb.instance_builder_use_default_debug_messenger(&builder)
 	}
-	instance_err := vkb.instance_builder_build(&builder, &vk_context.instance)
-	if instance_err != nil {
-		fmt.eprintfln("Failed to build instance: %#v", instance_err)
-		os.exit(1)
-	}
+	check(vkb.instance_builder_build(&builder, &vk_context.instance))
+
+	vk_context.debug_messenger = vk_context.instance.vk_debug_messenger
 
 	sdl.Vulkan_CreateSurface(
 		vk_context.window,
@@ -56,49 +58,95 @@ create_instance :: proc() {
 		&vk_context.surface,
 	)
 
+	features_13 := vk.PhysicalDeviceVulkan13Features {
+		dynamicRendering = true,
+		synchronization2 = true,
+	}
+
+	features_12 := vk.PhysicalDeviceVulkan12Features {
+		bufferDeviceAddress = true,
+		descriptorIndexing  = true,
+	}
+
 	selector: vkb.Physical_Device_Selector
 	vkb.physical_device_selector_init(&selector, vk_context.instance)
 	defer vkb.physical_device_selector_uninit(&selector)
 
+	vkb.physical_device_selector_set_minimum_version(&selector, vk.API_VERSION_1_3)
+	vkb.physical_device_selector_set_required_features_13(&selector, features_13)
+	vkb.physical_device_selector_set_required_features_12(&selector, features_12)
 	vkb.physical_device_selector_set_surface(&selector, vk_context.surface)
 
-	vkb.physical_device_selector_set_minimum_version(&selector, vk.API_VERSION_1_3)
-
-	vkb_physical_device_err := vkb.physical_device_selector_select(
-		&selector,
-		&vk_context.physical_device,
-	)
-	if vkb_physical_device_err != nil {
-		fmt.eprintfln("Failed to select physical device: %#v", vkb_physical_device_err)
-		os.exit(1)
-	}
+	check(vkb.physical_device_selector_select(&selector, &vk_context.physical_device))
 
 	device_builder: vkb.Device_Builder
 	vkb.device_builder_init(&device_builder)
 	defer vkb.device_builder_uninit(&device_builder)
 
-	vkb_device_err := vkb.device_builder_build(
-		&device_builder,
-		&vk_context.physical_device,
-		&vk_context.device,
+	check(
+		vkb.device_builder_build(&device_builder, &vk_context.physical_device, &vk_context.device),
 	)
-	if vkb_device_err != nil {
-		fmt.eprintfln("Failed to get logical device: %#v", vkb_device_err)
-		os.exit(1)
-	}
+}
+
+init_swapchain :: proc() {
+	create_swapchain(SCREEN_WIDTH, SCREEN_HEIGHT)
+}
+
+@(private)
+create_swapchain :: proc(w, h: u32) {
+	builder: vkb.Swapchain_Builder
+	vkb.swapchain_builder_init(&builder, vk_context.device, vk_context.surface)
+
+	swapchain_image_format := vk.Format.B8G8R8A8_UNORM
+
+	vkb.swapchain_builder_set_desired_format(
+		&builder,
+		vk.SurfaceFormatKHR{format = swapchain_image_format, colorSpace = .SRGB_NONLINEAR},
+	)
+	vkb.swapchain_builder_set_desired_present_mode(&builder, vk.PresentModeKHR.FIFO)
+	vkb.swapchain_builder_set_desired_extent(&builder, w, h)
+	vkb.swapchain_builder_add_image_usage_flags(&builder, {vk.ImageUsageFlag.TRANSFER_DST})
+
+	check(vkb.swapchain_builder_build(&builder, &vk_context.swapchain))
+}
+
+@(private)
+destroy_swapchain :: proc() {
+
+}
+
+get_queues :: proc() {
+	graphics_queue, graphics_queue_err := vkb.device_get_queue(vk_context.device, .Graphics)
+	check(graphics_queue_err)
+
+	present_queue, present_queue_err := vkb.device_get_queue(vk_context.device, .Present)
+	check(present_queue_err)
+
+	vk_context.graphics_queue = graphics_queue
+	vk_context.present_queue = present_queue
 }
 
 @(private)
 vk_cleanup :: proc() {
-	vkb.destroy_device(&vk_context.device)
+	vk.DestroySurfaceKHR(vk_context.instance.vk_instance, vk_context.surface, nil)
 	vkb.destroy_physical_device(&vk_context.physical_device)
+	vkb.destroy_device(&vk_context.device)
 	vkb.destroy_instance(&vk_context.instance)
+	sdl.DestroyWindow(vk_context.window)
 }
 
 @(private)
 vk_check :: proc(result: vk.Result, message: string) {
 	if result != .SUCCESS {
 		fmt.eprintln(message)
+		os.exit(1)
+	}
+}
+
+@(private)
+check :: proc(err: vkb.Error, message: string) {
+	if err != nil {
+		fmt.eprintfln("%s: %#v", message, err)
 		os.exit(1)
 	}
 }

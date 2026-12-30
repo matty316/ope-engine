@@ -3837,7 +3837,7 @@ generic_features_match :: proc(
 	ti := runtime.type_info_base(type_info_of(requested.type))
 
 	// Ensure it's a struct
-	struct_info, is_struct := ti.variant.(runtime.Type_Info_Struct)
+	struct_info, is_struct := ti.variant.(^runtime.Type_Info_Struct)
 	assert(is_struct, "Generic_Feature type is not a struct", loc)
 
 	field_count := min(struct_info.field_count, FEATURES_BITS_FIELDS_CAPACITY)
@@ -4041,9 +4041,9 @@ check_features_10 :: proc(requested, supported: vk.PhysicalDeviceFeatures) -> (o
 	requested_info := type_info_of(vk.PhysicalDeviceFeatures)
 
 	#partial switch info in requested_info.variant {
-	case runtime.Type_Info_Named:
+	case ^runtime.Type_Info_Named:
 		#partial switch field in info.base.variant {
-		case runtime.Type_Info_Struct:
+		case ^runtime.Type_Info_Struct:
 			for i in 0 ..< field.field_count {
 				// name := field.names[i]
 				offset := field.offsets[i]
@@ -4072,9 +4072,9 @@ merge_features :: proc(current: ^$T, merge_in: T, loc := #caller_location) {
 	requested_info := type_info_of(T)
 
 	#partial switch info in requested_info.variant {
-	case runtime.Type_Info_Named:
+	case ^runtime.Type_Info_Named:
 		#partial switch field in info.base.variant {
-		case runtime.Type_Info_Struct:
+		case ^runtime.Type_Info_Struct:
 			for i in 0 ..< field.field_count {
 				switch field.names[i] {
 				case "sType", "pNext":
@@ -4138,9 +4138,9 @@ find_unsupported_features_in_list :: proc(
 	requested_info := type_info_of(vk.PhysicalDeviceFeatures)
 
 	#partial switch info in requested_info.variant {
-	case runtime.Type_Info_Named:
+	case ^runtime.Type_Info_Named:
 		#partial switch field in info.base.variant {
-		case runtime.Type_Info_Struct:
+		case ^runtime.Type_Info_Struct:
 			for i in 0 ..< field.field_count {
 				name := field.names[i]
 				offset := field.offsets[i]
@@ -4183,7 +4183,7 @@ find_unsupported_features_in_list :: proc(
 		ti := type_info_of(extension_requested.type)
 
 		// Ensure it's a struct
-		struct_info, is_struct := ti.variant.(runtime.Type_Info_Struct)
+		struct_info, is_struct := ti.variant.(^runtime.Type_Info_Struct)
 		assert(is_struct, "Generic_Feature type is not a struct", loc)
 
 		field_count := min(struct_info.field_count, FEATURES_BITS_FIELDS_CAPACITY)
