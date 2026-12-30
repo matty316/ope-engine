@@ -4,6 +4,7 @@ import "core:fmt"
 import "core:os"
 
 import vkb "../lib/vkb"
+import vma "../lib/vma"
 import sdl "vendor:sdl3"
 import vk "vendor:vulkan"
 
@@ -32,6 +33,7 @@ VkContext :: struct {
 	draw_fences:           [MAX_FRAMES_IN_FLIGHT]vk.Fence,
 	frame_index:           u32,
 	frambuffer_resized:    bool,
+	allocator:             vma.Allocator,
 }
 
 @(private)
@@ -52,6 +54,8 @@ init_vulkan :: proc() {
 @(private)
 vk_cleanup :: proc() {
 	vk.DeviceWaitIdle(vk_context.device.vk_device)
+
+	vma.DestroyAllocator(vk_context.allocator)
 
 	for i in 0 ..< len(vk_context.swapchain_images) {
 		vk.DestroySemaphore(vk_context.device.vk_device, vk_context.render_semaphores[i], nil)

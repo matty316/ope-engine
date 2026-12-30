@@ -7,7 +7,9 @@ SCREEN_HEIGHT :: 600
 
 @(private)
 OpeContext :: struct {
-	should_close: bool,
+	should_close:     bool,
+	image_index:      u32,
+	begin_drawing_ok: bool,
 }
 
 @(private)
@@ -18,7 +20,15 @@ init :: proc() {
 	init_vulkan()
 }
 
-draw :: proc() {
+cleanup :: proc() {
+	vk_cleanup()
+}
+
+window_should_close :: proc() -> bool {
+	return ope_context.should_close
+}
+
+begin_drawing :: proc() {
 	event: sdl.Event
 	for sdl.PollEvent(&event) {
 		#partial switch event.type {
@@ -31,13 +41,11 @@ draw :: proc() {
 		}
 	}
 
-	draw_frame()
+	ope_context.image_index, ope_context.begin_drawing_ok = begin_draw_frame()
 }
 
-cleanup :: proc() {
-	vk_cleanup()
-}
-
-window_should_close :: proc() -> bool {
-	return ope_context.should_close
+end_drawing :: proc() {
+	if ope_context.begin_drawing_ok {
+		end_draw_frame(ope_context.image_index)
+	}
 }
