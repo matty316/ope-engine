@@ -2,6 +2,7 @@ package ope
 
 import vk "vendor:vulkan"
 
+@(private)
 create_sync_objects :: proc() {
 	semephore_create_info := vk.SemaphoreCreateInfo {
 		sType = .SEMAPHORE_CREATE_INFO,

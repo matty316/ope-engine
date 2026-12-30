@@ -1,6 +1,7 @@
 package ope
 
 import vkb "../lib/vkb"
+import vma "../lib/vma"
 import sdl "vendor:sdl3"
 import vk "vendor:vulkan"
 
@@ -37,6 +38,11 @@ init_device :: proc() {
 		shaderDrawParameters = true,
 	}
 
+	features_12 := vk.PhysicalDeviceVulkan12Features {
+		sType               = .PHYSICAL_DEVICE_VULKAN_1_2_FEATURES,
+		bufferDeviceAddress = true,
+	}
+
 	features_13 := vk.PhysicalDeviceVulkan13Features {
 		sType            = .PHYSICAL_DEVICE_VULKAN_1_3_FEATURES,
 		dynamicRendering = true,
@@ -60,11 +66,28 @@ init_device :: proc() {
 	defer vkb.device_builder_uninit(&device_builder)
 
 	vkb.device_builder_add_pnext(&device_builder, &features_11)
+	vkb.device_builder_add_pnext(&device_builder, &features_12)
 	vkb.device_builder_add_pnext(&device_builder, &features_13)
 
 	check(
 		vkb.device_builder_build(&device_builder, &vk_context.physical_device, &vk_context.device),
 		"unable to create device",
+	)
+
+	vma_vulkan_functions := vma.create_vulkan_functions()
+
+	vma_create_info := vma.AllocatorCreateInfo {
+		flags            = {.BUFFER_DEVICE_ADDRESS},
+		instance         = vk_context.instance.vk_instance,
+		physicalDevice   = vk_context.physical_device.vk_physical_device,
+		device           = vk_context.device.vk_device,
+		pVulkanFunctions = &vma_vulkan_functions,
+		vulkanApiVersion = vk.API_VERSION_1_3,
+	}
+
+	vk_check(
+		vma.CreateAllocator(vma_create_info, &vk_context.allocator),
+		"cannot create vma allocator",
 	)
 }
 

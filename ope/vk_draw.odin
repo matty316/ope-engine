@@ -3,7 +3,7 @@ package ope
 import vk "vendor:vulkan"
 
 @(private)
-draw_frame :: proc() {
+begin_draw_frame :: proc() -> (u32, bool) {
 	vk_check(
 		vk.WaitForFences(
 			vk_context.device.vk_device,
@@ -27,7 +27,7 @@ draw_frame :: proc() {
 
 	if result == .ERROR_OUT_OF_DATE_KHR {
 		recreate_swapchain()
-		return
+		return 0, false
 	}
 	if result != .SUCCESS && result != .SUBOPTIMAL_KHR {
 		assert(result == .TIMEOUT || result == .NOT_READY, "failed to acquire swapchain image")
@@ -36,7 +36,16 @@ draw_frame :: proc() {
 	vk.ResetFences(vk_context.device.vk_device, 1, &vk_context.draw_fences[vk_context.frame_index])
 
 	vk.ResetCommandBuffer(vk_context.command_buffers[vk_context.frame_index], {})
-	record_command_buffer(image_index)
+
+	begin_record_command_buffer(image_index)
+
+	return image_index, true
+}
+
+@(private)
+end_draw_frame :: proc(image_index: u32) {
+
+	end_record_command_buffer(image_index)
 
 	wait_destination_stage_mask: vk.PipelineStageFlags = {.COLOR_ATTACHMENT_OUTPUT}
 
@@ -61,16 +70,17 @@ draw_frame :: proc() {
 		"unable to submit graphics queue",
 	)
 
+	idx := image_index
 	present_info := vk.PresentInfoKHR {
 		sType              = .PRESENT_INFO_KHR,
 		waitSemaphoreCount = 1,
 		pWaitSemaphores    = &vk_context.render_semaphores[image_index],
 		swapchainCount     = 1,
 		pSwapchains        = &vk_context.swapchain.vk_swapchain,
-		pImageIndices      = &image_index,
+		pImageIndices      = &idx,
 	}
 
-	result = vk.QueuePresentKHR(vk_context.graphics_queue, &present_info)
+	result := vk.QueuePresentKHR(vk_context.graphics_queue, &present_info)
 	if (result == .SUBOPTIMAL_KHR) || (result == .ERROR_OUT_OF_DATE_KHR) {
 		vk_context.frambuffer_resized = false
 		recreate_swapchain()
@@ -79,4 +89,89 @@ draw_frame :: proc() {
 	}
 
 	vk_context.frame_index = (vk_context.frame_index + 1) % MAX_FRAMES_IN_FLIGHT
+}
+
+@(private)
+begin_record_command_buffer :: proc(image_index: u32) {
+	vk.BeginCommandBuffer(
+		vk_context.command_buffers[vk_context.frame_index],
+		&vk.CommandBufferBeginInfo{sType = .COMMAND_BUFFER_BEGIN_INFO},
+	)
+
+	transition_image_layout(
+		image_index,
+		.UNDEFINED,
+		.COLOR_ATTACHMENT_OPTIMAL,
+		{},
+		{.COLOR_ATTACHMENT_WRITE},
+		{.COLOR_ATTACHMENT_OUTPUT},
+		{.COLOR_ATTACHMENT_OUTPUT},
+	)
+
+	clear_color := vk.ClearValue {
+		color = {float32 = {0, 0, 0, 1}},
+	}
+
+	attachment_info := vk.RenderingAttachmentInfo {
+		sType       = .RENDERING_ATTACHMENT_INFO,
+		imageView   = vk_context.swapchain_image_views[image_index],
+		imageLayout = .COLOR_ATTACHMENT_OPTIMAL,
+		loadOp      = .CLEAR,
+		storeOp     = .STORE,
+		clearValue  = clear_color,
+	}
+
+	rendering_info := vk.RenderingInfo {
+		sType = .RENDERING_INFO,
+		renderArea = {offset = {0, 0}, extent = vk_context.swapchain.vk_extent},
+		layerCount = 1,
+		colorAttachmentCount = 1,
+		pColorAttachments = &attachment_info,
+	}
+
+	vk.CmdBeginRendering(vk_context.command_buffers[vk_context.frame_index], &rendering_info)
+
+	vk.CmdBindPipeline(
+		vk_context.command_buffers[vk_context.frame_index],
+		.GRAPHICS,
+		vk_context.graphics_pipeline,
+	)
+
+	vk.CmdSetViewport(
+		vk_context.command_buffers[vk_context.frame_index],
+		0,
+		1,
+		&vk.Viewport {
+			x = 0,
+			y = 0,
+			width = f32(vk_context.swapchain.vk_extent.width),
+			height = f32(vk_context.swapchain.vk_extent.height),
+			minDepth = 0,
+			maxDepth = 1,
+		},
+	)
+
+	vk.CmdSetScissor(
+		vk_context.command_buffers[vk_context.frame_index],
+		0,
+		1,
+		&vk.Rect2D{extent = vk_context.swapchain.vk_extent, offset = {0, 0}},
+	)
+}
+
+@(private)
+end_record_command_buffer :: proc(image_index: u32) {
+	vk.CmdEndRendering(vk_context.command_buffers[vk_context.frame_index])
+
+	transition_image_layout(
+		image_index,
+		.COLOR_ATTACHMENT_OPTIMAL,
+		.PRESENT_SRC_KHR,
+		{.COLOR_ATTACHMENT_WRITE},
+		{},
+		{.COLOR_ATTACHMENT_OUTPUT},
+		{.BOTTOM_OF_PIPE},
+	)
+
+	vk.EndCommandBuffer(vk_context.command_buffers[vk_context.frame_index])
 }

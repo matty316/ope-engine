@@ -35,8 +35,15 @@ create_graphics_pipeline :: proc() {
 		pDynamicStates    = raw_data(dynamic_states),
 	}
 
+	binding_desc := get_binding_description()
+	attr_desc := get_attr_descriptions()
+
 	vertex_input_info := vk.PipelineVertexInputStateCreateInfo {
-		sType = .PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
+		sType                           = .PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO,
+		vertexBindingDescriptionCount   = 1,
+		pVertexBindingDescriptions      = &binding_desc,
+		vertexAttributeDescriptionCount = u32(len(attr_desc)),
+		pVertexAttributeDescriptions    = &attr_desc[0],
 	}
 
 	input_assembly := vk.PipelineInputAssemblyStateCreateInfo {
