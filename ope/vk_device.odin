@@ -1,5 +1,10 @@
 package ope
 
+import "core:fmt"
+import "core:os"
+import "core:path/filepath"
+import "core:strings"
+
 import vkb "../lib/vkb"
 import vma "../lib/vma"
 import sdl "vendor:sdl3"
@@ -8,9 +13,49 @@ import vk "vendor:vulkan"
 @(private)
 init_device :: proc() {
 	sdl_ok := sdl.Init({.VIDEO, .AUDIO, .GAMEPAD})
+
+	// annoying mac workaround
+	when ODIN_OS == .Darwin {
+		loaded := false
+		if base := sdl.GetBasePath(); base != nil {
+			local_lib, err := filepath.join(
+				{string(base), "vulkan", "libvulkan.1.dylib"},
+				context.temp_allocator,
+			)
+			assert(err == nil)
+			if os.exists(local_lib) {
+				loaded = sdl.Vulkan_LoadLibrary(
+					strings.clone_to_cstring(local_lib, context.temp_allocator),
+				)
+			}
+		}
+		if !loaded {
+			if sdk, ok := os.lookup_env("VULKAN_SDK", context.temp_allocator); ok && len(sdk) > 0 {
+				sdk_lib, err := filepath.join(
+					{sdk, "lib", "libvulkan.1.dylib"},
+					context.temp_allocator,
+				)
+
+				assert(err == nil)
+				loaded = sdl.Vulkan_LoadLibrary(
+					strings.clone_to_cstring(sdk_lib, context.temp_allocator),
+				)
+			}
+		}
+		if !loaded {
+			sdl.Vulkan_LoadLibrary("/usr/local/lib/libvulkan.1.dylib")
+		}
+	} else {
+		sdl.Vulkan_LoadLibrary(nil)
+	}
+
 	assert(sdl_ok)
 
 	vk_context.window = sdl.CreateWindow("ope", SCREEN_WIDTH, SCREEN_HEIGHT, {.VULKAN, .RESIZABLE})
+	if vk_context.window == nil {
+		fmt.eprintfln("SDL Error: %s", sdl.GetError())
+		os.exit(1)
+	}
 	vk_context.frambuffer_resized = false
 
 	builder: vkb.Instance_Builder
@@ -26,12 +71,16 @@ init_device :: proc() {
 
 	vk_context.debug_messenger = vk_context.instance.vk_debug_messenger
 
-	sdl.Vulkan_CreateSurface(
+	surface_ok := sdl.Vulkan_CreateSurface(
 		vk_context.window,
 		vk_context.instance.vk_instance,
 		nil,
 		&vk_context.surface,
 	)
+	if !surface_ok {
+		fmt.eprintfln("SDL Error: %s", sdl.GetError())
+		os.exit(1)
+	}
 
 	features_11 := vk.PhysicalDeviceVulkan11Features {
 		sType                = .PHYSICAL_DEVICE_VULKAN_1_1_FEATURES,
