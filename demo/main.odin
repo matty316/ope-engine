@@ -5,7 +5,7 @@ import "../ope"
 main :: proc() {
 	ope.init()
 
-	shape := ope.init_triangle()
+	shape := ope.init_quad()
 
 	for !ope.window_should_close() {
 		ope.begin_drawing()

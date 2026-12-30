@@ -14,6 +14,17 @@ TRIANGLE_VERTICES: []Vertex : {
 	{{ 0.5,  0.5}, {0, 1, 0}},
 	{{-0.5,  0.5}, {0, 0, 1}},
 }
+
+QUAD_VERTICES: []Vertex : {
+	{{-0.5, -0.5}, {1.0, 0.0, 0.0}},
+  {{0.5, -0.5}, {0.0, 1.0, 0.0}},
+  {{0.5, 0.5}, {0.0, 0.0, 1.0}},
+  {{-0.5, 0.5}, {1.0, 1.0, 1.0}}
+}
+
+QUAD_INDICES: []u16 : {
+	 0, 1, 2, 2, 3, 0
+}
 //odinfmt:enable
 
 @(private)
@@ -54,6 +65,33 @@ create_vertex_buffer :: proc(vertices: []Vertex) -> (buffer: vk.Buffer) {
 	vma.CopyMemoryToAllocation(
 		vk_context.allocator,
 		raw_data(vertices),
+		allocation,
+		0,
+		vk.DeviceSize(size),
+	)
+	return
+}
+
+@(private)
+create_index_buffer :: proc(indices: []u16) -> (buffer: vk.Buffer) {
+	size := size_of(u16) * len(indices)
+	buffer_info := vk.BufferCreateInfo {
+		sType = .BUFFER_CREATE_INFO,
+		size  = vk.DeviceSize(size),
+		usage = {.INDEX_BUFFER, .TRANSFER_DST},
+	}
+
+	alloc_info := vma.AllocationCreateInfo {
+		usage = .AUTO,
+		flags = {.HOST_ACCESS_SEQUENTIAL_WRITE},
+	}
+
+	allocation: vma.Allocation
+	vma.CreateBuffer(vk_context.allocator, buffer_info, alloc_info, &buffer, &allocation, nil)
+
+	vma.CopyMemoryToAllocation(
+		vk_context.allocator,
+		raw_data(indices),
 		allocation,
 		0,
 		vk.DeviceSize(size),
