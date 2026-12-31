@@ -12,15 +12,6 @@ import vk "vendor:vulkan"
 
 @(private)
 init_device :: proc() {
-	sdl_ok := sdl.Init({.VIDEO, .AUDIO, .GAMEPAD})
-
-	assert(sdl_ok)
-
-	vk_context.window = sdl.CreateWindow("ope", SCREEN_WIDTH, SCREEN_HEIGHT, {.VULKAN, .RESIZABLE})
-	if vk_context.window == nil {
-		fmt.eprintfln("SDL Error: %s", sdl.GetError())
-		os.exit(1)
-	}
 	vk_context.frambuffer_resized = false
 
 	builder: vkb.Instance_Builder
@@ -37,7 +28,7 @@ init_device :: proc() {
 	vk_context.debug_messenger = vk_context.instance.vk_debug_messenger
 
 	surface_ok := sdl.Vulkan_CreateSurface(
-		vk_context.window,
+		ope_context.window,
 		vk_context.instance.vk_instance,
 		nil,
 		&vk_context.surface,

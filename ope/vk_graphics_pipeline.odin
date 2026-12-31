@@ -63,7 +63,7 @@ create_graphics_pipeline :: proc() {
 		rasterizerDiscardEnable = false,
 		polygonMode             = .FILL,
 		cullMode                = {.BACK},
-		frontFace               = .CLOCKWISE,
+		frontFace               = .COUNTER_CLOCKWISE,
 		depthBiasEnable         = false,
 		lineWidth               = 1,
 	}

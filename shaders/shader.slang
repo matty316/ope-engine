@@ -1,5 +1,5 @@
 struct VSInput {
-  float2 pos;
+  float3 pos;
   float3 color;
   float2 uv;
 };
@@ -20,7 +20,7 @@ struct PushConstants {
 [shader("vertex")]
 VertexOutput vertMain(VSInput in) {
   VertexOutput out;
-  out.pos = mul(matrices.vp, mul(matrices.model ,float4(in.pos, 0.0, 1.0)));
+  out.pos = mul(matrices.vp, mul(matrices.model ,float4(in.pos, 1.0)));
   out.color = in.color;
   out.uv = in.uv;
   return out;

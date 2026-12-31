@@ -13,7 +13,6 @@ MAX_FRAMES_IN_FLIGHT :: 2
 
 @(private)
 VkContext :: struct {
-	window:                ^sdl.Window,
 	instance:              vkb.Instance,
 	physical_device:       vkb.Physical_Device,
 	device:                vkb.Device,
@@ -98,7 +97,6 @@ vk_cleanup :: proc() {
 	vkb.destroy_physical_device(&vk_context.physical_device)
 	vkb.destroy_device(&vk_context.device)
 	vkb.destroy_instance(&vk_context.instance)
-	sdl.DestroyWindow(vk_context.window)
 }
 
 @(private)

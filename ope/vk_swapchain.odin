@@ -42,10 +42,10 @@ destroy_swapchain :: proc() {
 @(private)
 recreate_swapchain :: proc() {
 	w, h: i32
-	sdl.GetWindowSize(vk_context.window, &w, &h)
+	sdl.GetWindowSize(ope_context.window, &w, &h)
 
 	for w == 0 || h == 0 && ope_context.should_close {
-		sdl.GetWindowSize(vk_context.window, &w, &h)
+		sdl.GetWindowSize(ope_context.window, &w, &h)
 		event: sdl.Event
 		_ = sdl.WaitEvent(&event)
 	}

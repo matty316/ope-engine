@@ -29,7 +29,13 @@ init_quad :: proc() -> (quad: Shape) {
 	return
 }
 
-draw_shape :: proc(shape: ^Shape) {
+draw_shape :: proc(
+	shape: ^Shape,
+	pos: [3]f32 = {0, 0, 0},
+	angle: f32 = 0,
+	rotation: [3]f32 = {1, 1, 1},
+	scale: [3]f32 = {1, 1, 1},
+) {
 	buffers: []vk.Buffer = {shape.vertex_buffer}
 	offsets: []vk.DeviceSize = {0}
 	vk.CmdBindVertexBuffers(
@@ -49,13 +55,24 @@ draw_shape :: proc(shape: ^Shape) {
 	}
 
 	model := linalg.MATRIX4F32_IDENTITY
-	model *= linalg.matrix4_rotate_f32(f32(linalg.to_radians(55.0)), {1, 0, 0})
+	model *= linalg.matrix4_translate_f32(pos)
+	model *= linalg.matrix4_rotate_f32(f32(linalg.to_radians(angle)), rotation)
+	model *= linalg.matrix4_scale_f32(scale)
 
-	view := linalg.matrix4_translate_f32({0, 0, -3})
+	view := get_view(&ope_context.camera)
 
-	w, h: i32
-	sdl.GetWindowSizeInPixels(vk_context.window, &w, &h)
-	proj := linalg.matrix4_perspective_f32(f32(linalg.to_radians(45.0)), f32(w) / f32(h), 0.1, 100)
+	fov: f32 = 45
+	near: f32 = 0.1
+	far: f32 = 100
+	proj := linalg.matrix4_perspective_f32(
+		f32(linalg.to_radians(fov)),
+		f32(vk_context.swapchain.vk_extent.width) / f32(vk_context.swapchain.vk_extent.height),
+		near,
+		far,
+	)
+	proj[1, 1] *= -1
+	proj[2, 2] = far / (near - far)
+	proj[2, 3] = (near * far) / (near - far)
 
 	push_constants := PushConstants {
 		model = model,
