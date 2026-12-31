@@ -35,6 +35,8 @@ VkContext :: struct {
 	frambuffer_resized:    bool,
 	allocator:             vma.Allocator,
 	texture_image:         vk.Image,
+	texture_image_alloc:   vma.Allocation,
+	texture_image_view:    vk.ImageView,
 }
 
 @(private)
@@ -49,6 +51,7 @@ init_vulkan :: proc() {
 	create_graphics_pipeline()
 	create_command_pool()
 	create_texture_image()
+	create_texture_image_view()
 	create_command_buffer()
 	create_sync_objects()
 }
@@ -56,6 +59,12 @@ init_vulkan :: proc() {
 @(private)
 vk_cleanup :: proc() {
 	vk.DeviceWaitIdle(vk_context.device.vk_device)
+
+	vma.DestroyImage(
+		vk_context.allocator,
+		vk_context.texture_image,
+		vk_context.texture_image_alloc,
+	)
 
 	vma.DestroyAllocator(vk_context.allocator)
 

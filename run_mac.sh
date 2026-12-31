@@ -1,3 +1,3 @@
 cd demo
-odin run . -extra-linker-flags:"-Wl,-rpath,/usr/local/lib -Wl,-rpath,/opt/homebrew/lib"
+odin run . -debug -extra-linker-flags:"-Wl,-rpath,/usr/local/lib -Wl,-rpath,/opt/homebrew/lib"
 cd ../
