@@ -57,6 +57,7 @@ init :: proc() {
 }
 
 cleanup :: proc() {
+	destroy_shape(&ope_context.floor)
 	vk_cleanup()
 	sdl.DestroyWindow(ope_context.window)
 }
