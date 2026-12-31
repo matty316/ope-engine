@@ -17,6 +17,7 @@ main :: proc() {
 		ope.end_drawing()
 	}
 
+	ope.destroy_texture(&texture)
 	ope.destroy_shape(&shape)
 	ope.cleanup()
 }

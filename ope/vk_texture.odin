@@ -224,6 +224,7 @@ load_texture :: proc(path: cstring) -> (texture: Texture) {
 }
 
 destroy_texture :: proc(texture: ^Texture) {
+	vk.DeviceWaitIdle(device())
 	vk.DestroySampler(device(), texture.texture_sampler, nil)
 	vk.DestroyImageView(device(), texture.texture_image_view, nil)
 

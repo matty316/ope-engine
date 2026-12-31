@@ -64,6 +64,10 @@ init_vulkan :: proc() {
 vk_cleanup :: proc() {
 	vk.DeviceWaitIdle(vk_context.device.vk_device)
 
+	for i in 0 ..< MAX_FRAMES_IN_FLIGHT {
+		vk.DestroyBuffer(device(), vk_context.uniform_buffers[i], nil)
+	}
+
 	vk.DestroyDescriptorPool(device(), vk_context.descriptor_pool, nil)
 	vk.DestroyDescriptorSetLayout(device(), vk_context.ubo_set_layout, nil)
 	vk.DestroyDescriptorSetLayout(device(), vk_context.texture_set_layout, nil)
