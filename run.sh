@@ -1,3 +1,3 @@
 cd demo
-odin run .
+odin run . -debug
 cd ../

@@ -93,7 +93,8 @@ create_graphics_pipeline :: proc() {
 
 	pipeline_layout_create_info := vk.PipelineLayoutCreateInfo {
 		sType                  = .PIPELINE_LAYOUT_CREATE_INFO,
-		setLayoutCount         = 0,
+		setLayoutCount         = 1,
+		pSetLayouts            = &vk_context.descriptor_set_layout,
 		pushConstantRangeCount = u32(len(push_constants_range)),
 		pPushConstantRanges    = raw_data(push_constants_range),
 	}
@@ -158,4 +159,54 @@ create_shader_module :: proc(code: []byte) -> (module: vk.ShaderModule) {
 		"unable to create shader module",
 	)
 	return
+}
+
+create_descriptor_pool :: proc() {
+	pool_sizes := []vk.DescriptorPoolSize {
+		{type = .COMBINED_IMAGE_SAMPLER, descriptorCount = u32(MAX_FRAMES_IN_FLIGHT)},
+	}
+
+	pool_info := vk.DescriptorPoolCreateInfo {
+		sType         = .DESCRIPTOR_POOL_CREATE_INFO,
+		poolSizeCount = u32(len(pool_sizes)),
+		pPoolSizes    = raw_data(pool_sizes),
+		maxSets       = u32(MAX_FRAMES_IN_FLIGHT),
+	}
+
+	vk_check(
+		vk.CreateDescriptorPool(device(), &pool_info, nil, &vk_context.descriptor_pool),
+		"unable to create desacriptor pool",
+	)
+}
+
+create_descriptor_set_layout :: proc() {
+	sampler_layout_binding := vk.DescriptorSetLayoutBinding {
+		binding            = 0,
+		descriptorCount    = 1,
+		descriptorType     = .COMBINED_IMAGE_SAMPLER,
+		pImmutableSamplers = nil,
+		stageFlags         = {.FRAGMENT},
+	}
+
+	bindings: []vk.DescriptorSetLayoutBinding = {sampler_layout_binding}
+
+	layout_info := vk.DescriptorSetLayoutCreateInfo {
+		sType        = .DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+		bindingCount = u32(len(bindings)),
+		pBindings    = raw_data(bindings),
+	}
+
+	vk_check(
+		vk.CreateDescriptorSetLayout(
+			device(),
+			&layout_info,
+			nil,
+			&vk_context.descriptor_set_layout,
+		),
+		"unable to create descriptor set layout",
+	)
+}
+
+create_descriptor_sets :: proc() {
+
 }

@@ -47,6 +47,10 @@ init_device :: proc() {
 		os.exit(1)
 	}
 
+	features := vk.PhysicalDeviceFeatures {
+		samplerAnisotropy = true,
+	}
+
 	features_11 := vk.PhysicalDeviceVulkan11Features {
 		sType                = .PHYSICAL_DEVICE_VULKAN_1_1_FEATURES,
 		shaderDrawParameters = true,
@@ -66,6 +70,8 @@ init_device :: proc() {
 	selector: vkb.Physical_Device_Selector
 	vkb.physical_device_selector_init(&selector, vk_context.instance)
 	defer vkb.physical_device_selector_uninit(&selector)
+
+	vkb.physical_device_selector_set_required_features(&selector, features)
 
 	vkb.physical_device_selector_set_minimum_version(&selector, vk.API_VERSION_1_3)
 	vkb.physical_device_selector_set_surface(&selector, vk_context.surface)

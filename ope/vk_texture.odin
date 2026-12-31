@@ -65,16 +65,17 @@ create_texture_image :: proc() {
 		priority = 1,
 	}
 
-	result := vma.CreateImage(
-		vk_context.allocator,
-		img_create_info,
-		img_alloc_create_info,
-		&vk_context.texture_image,
-		&vk_context.texture_image_alloc,
-		nil,
+	vk_check(
+		vma.CreateImage(
+			vk_context.allocator,
+			img_create_info,
+			img_alloc_create_info,
+			&vk_context.texture_image,
+			&vk_context.texture_image_alloc,
+			nil,
+		),
+		"unable to create image",
 	)
-
-	vk_check(result, "unable to create image")
 
 	transition_image(vk_context.texture_image, .R8G8B8A8_SRGB, .UNDEFINED, .TRANSFER_DST_OPTIMAL)
 	copy_buffer_to_image(staging_buffer, vk_context.texture_image, u32(w), u32(h))
@@ -155,5 +156,51 @@ copy_buffer_to_image :: proc(buffer: vk.Buffer, image: vk.Image, w, h: u32) {
 }
 
 create_texture_image_view :: proc() {
+	view_info := vk.ImageViewCreateInfo {
+		sType = .IMAGE_VIEW_CREATE_INFO,
+		image = vk_context.texture_image,
+		viewType = .D2,
+		format = .R8G8B8A8_SRGB,
+		subresourceRange = {
+			aspectMask = {.COLOR},
+			baseMipLevel = 0,
+			levelCount = 1,
+			baseArrayLayer = 0,
+			layerCount = 1,
+		},
+	}
 
+	vk_check(
+		vk.CreateImageView(device(), &view_info, nil, &vk_context.texture_image_view),
+		"failed to create texture image view",
+	)
+}
+
+create_texture_sampler :: proc() {
+	properties: vk.PhysicalDeviceProperties
+	vk.GetPhysicalDeviceProperties(vk_context.physical_device.vk_physical_device, &properties)
+
+	sampler_info := vk.SamplerCreateInfo {
+		sType                   = .SAMPLER_CREATE_INFO,
+		magFilter               = .LINEAR,
+		minFilter               = .LINEAR,
+		addressModeU            = .REPEAT,
+		addressModeV            = .REPEAT,
+		addressModeW            = .REPEAT,
+		anisotropyEnable        = true,
+		maxAnisotropy           = properties.limits.maxSamplerAnisotropy,
+		borderColor             = .INT_OPAQUE_BLACK,
+		unnormalizedCoordinates = false,
+		compareEnable           = false,
+		compareOp               = .ALWAYS,
+		mipmapMode              = .LINEAR,
+		mipLodBias              = 0,
+		minLod                  = 0,
+		maxLod                  = 0,
+	}
+
+	vk_check(
+		vk.CreateSampler(device(), &sampler_info, nil, &vk_context.texture_sampler),
+		"unable to create sampler",
+	)
 }
