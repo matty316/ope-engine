@@ -9,7 +9,7 @@ create_swapchain :: proc() {
 	builder: vkb.Swapchain_Builder
 	vkb.swapchain_builder_init(&builder, vk_context.device, vk_context.surface)
 
-	swapchain_image_format := vk.Format.B8G8R8A8_UNORM
+	swapchain_image_format := vk.Format.R8G8B8A8_SRGB
 
 	vkb.swapchain_builder_set_desired_format(
 		&builder,

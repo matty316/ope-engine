@@ -11,8 +11,8 @@ import vk "vendor:vulkan"
 Texture :: struct {}
 
 create_texture_image :: proc() {
-	w, h, channels: i32
-	pixels := stbi.load("../textures/statue.jpg", &w, &h, &channels, 4)
+	w, h: i32
+	pixels := stbi.load("../textures/statue.jpg", &w, &h, nil, 4)
 	size := w * h * 4
 	if pixels == nil {
 		fmt.eprintfln("unable to load image")
