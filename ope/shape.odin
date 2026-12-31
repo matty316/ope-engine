@@ -61,24 +61,8 @@ draw_shape :: proc(
 	model *= linalg.matrix4_rotate_f32(f32(linalg.to_radians(angle)), rotation)
 	model *= linalg.matrix4_scale_f32(scale)
 
-	view := get_view(&ope_context.camera)
-
-	fov: f32 = 45
-	near: f32 = 0.1
-	far: f32 = 100
-	proj := linalg.matrix4_perspective_f32(
-		f32(linalg.to_radians(fov)),
-		f32(vk_context.swapchain.vk_extent.width) / f32(vk_context.swapchain.vk_extent.height),
-		near,
-		far,
-	)
-	proj[1, 1] *= -1
-	proj[2, 2] = far / (near - far)
-	proj[2, 3] = (near * far) / (near - far)
-
 	push_constants := PushConstants {
 		model = model,
-		vp    = proj * view,
 	}
 
 	vk.CmdPushConstants(
@@ -94,12 +78,13 @@ draw_shape :: proc(
 		command_buffer(),
 		.GRAPHICS,
 		vk_context.pipeline_layout,
-		0,
 		1,
-		&shape.texture.descriptor_sets[vk_context.frame_index],
+		1,
+		&shape.texture.descriptor_set,
 		0,
 		nil,
 	)
+
 
 	if shape.has_index_buffer {
 		vk.CmdDrawIndexed(

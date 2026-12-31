@@ -2,8 +2,9 @@
 //
 // For more documentation on how to configure debug tasks,
 // see: https://zed.dev/docs/debugger
-[{
-    "label": "Build & Debug Odin",
+[
+  {
+    "label": "debug mac",
     "adapter": "CodeLLDB",
     "request": "launch",
     "program": "$ZED_WORKTREE_ROOT/demo/demo",
@@ -12,4 +13,16 @@
       "command": "./build_mac.sh",
       "cwd": "$ZED_WORKTREE_ROOT"
     }
-  }]
+  },
+  {
+    "label": "debug",
+    "adapter": "CodeLLDB",
+    "request": "launch",
+    "program": "$ZED_WORKTREE_ROOT/demo/demo",
+    "cwd": "$ZED_WORKTREE_ROOT/demo",
+    "build": {
+      "command": "./build.sh",
+      "cwd": "$ZED_WORKTREE_ROOT"
+    }
+  }
+]

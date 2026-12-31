@@ -3,6 +3,10 @@ package ope
 import vma "../lib/vma"
 import vk "vendor:vulkan"
 
+UBO :: struct {
+	vp: matrix[4, 4]f32,
+}
+
 @(private)
 create_vertex_buffer :: proc(vertices: []Vertex) -> (buffer: vk.Buffer) {
 	size := size_of(Vertex) * len(vertices)
@@ -104,4 +108,31 @@ copy_buffer :: proc(src: vk.Buffer, dst: vk.Buffer, size: vk.DeviceSize) {
 	vk.CmdCopyBuffer(cmd_buf, src, dst, 1, &copy_region)
 
 	end_single_time_commands(cmd_buf)
+}
+
+create_uniform_buffers :: proc() {
+	size := size_of(UBO)
+
+	for i in 0 ..< MAX_FRAMES_IN_FLIGHT {
+		buffer_info := vk.BufferCreateInfo {
+			sType = .BUFFER_CREATE_INFO,
+			size  = vk.DeviceSize(size),
+			usage = {.UNIFORM_BUFFER},
+		}
+
+		alloc_info := vma.AllocationCreateInfo {
+			usage = .AUTO,
+			flags = {.HOST_ACCESS_SEQUENTIAL_WRITE, .MAPPED},
+		}
+
+		vma.CreateBuffer(
+			vk_context.allocator,
+			buffer_info,
+			alloc_info,
+			&vk_context.uniform_buffers[i],
+			&vk_context.uniform_buffers_allocations[i],
+			nil,
+		)
+	}
+	return
 }

@@ -13,28 +13,32 @@ MAX_FRAMES_IN_FLIGHT :: 2
 
 @(private)
 VkContext :: struct {
-	instance:              vkb.Instance,
-	physical_device:       vkb.Physical_Device,
-	device:                vkb.Device,
-	surface:               vk.SurfaceKHR,
-	debug_messenger:       vk.DebugUtilsMessengerEXT,
-	swapchain:             vkb.Swapchain,
-	swapchain_images:      []vk.Image,
-	swapchain_image_views: []vk.ImageView,
-	graphics_queue:        vk.Queue,
-	present_queue:         vk.Queue,
-	pipeline_layout:       vk.PipelineLayout,
-	graphics_pipeline:     vk.Pipeline,
-	command_pool:          vk.CommandPool,
-	command_buffers:       [MAX_FRAMES_IN_FLIGHT]vk.CommandBuffer,
-	present_semaphores:    [MAX_FRAMES_IN_FLIGHT]vk.Semaphore,
-	render_semaphores:     [dynamic]vk.Semaphore,
-	draw_fences:           [MAX_FRAMES_IN_FLIGHT]vk.Fence,
-	frame_index:           u32,
-	frambuffer_resized:    bool,
-	allocator:             vma.Allocator,
-	descriptor_set_layout: vk.DescriptorSetLayout,
-	descriptor_pool:       vk.DescriptorPool,
+	instance:                    vkb.Instance,
+	physical_device:             vkb.Physical_Device,
+	device:                      vkb.Device,
+	surface:                     vk.SurfaceKHR,
+	debug_messenger:             vk.DebugUtilsMessengerEXT,
+	swapchain:                   vkb.Swapchain,
+	swapchain_images:            []vk.Image,
+	swapchain_image_views:       []vk.ImageView,
+	graphics_queue:              vk.Queue,
+	present_queue:               vk.Queue,
+	pipeline_layout:             vk.PipelineLayout,
+	graphics_pipeline:           vk.Pipeline,
+	command_pool:                vk.CommandPool,
+	command_buffers:             [MAX_FRAMES_IN_FLIGHT]vk.CommandBuffer,
+	present_semaphores:          [MAX_FRAMES_IN_FLIGHT]vk.Semaphore,
+	render_semaphores:           [dynamic]vk.Semaphore,
+	draw_fences:                 [MAX_FRAMES_IN_FLIGHT]vk.Fence,
+	frame_index:                 u32,
+	frambuffer_resized:          bool,
+	allocator:                   vma.Allocator,
+	ubo_set_layout:              vk.DescriptorSetLayout,
+	texture_set_layout:          vk.DescriptorSetLayout,
+	descriptor_pool:             vk.DescriptorPool,
+	descriptor_sets:             [MAX_FRAMES_IN_FLIGHT]vk.DescriptorSet,
+	uniform_buffers:             [MAX_FRAMES_IN_FLIGHT]vk.Buffer,
+	uniform_buffers_allocations: [MAX_FRAMES_IN_FLIGHT]vma.Allocation,
 }
 
 @(private)
@@ -50,6 +54,8 @@ init_vulkan :: proc() {
 	create_graphics_pipeline()
 	create_command_pool()
 	create_descriptor_pool()
+	create_uniform_buffers()
+	create_uniform_descriptor_sets()
 	create_command_buffer()
 	create_sync_objects()
 }
@@ -59,7 +65,8 @@ vk_cleanup :: proc() {
 	vk.DeviceWaitIdle(vk_context.device.vk_device)
 
 	vk.DestroyDescriptorPool(device(), vk_context.descriptor_pool, nil)
-	vk.DestroyDescriptorSetLayout(device(), vk_context.descriptor_set_layout, nil)
+	vk.DestroyDescriptorSetLayout(device(), vk_context.ubo_set_layout, nil)
+	vk.DestroyDescriptorSetLayout(device(), vk_context.texture_set_layout, nil)
 
 	vma.DestroyAllocator(vk_context.allocator)
 

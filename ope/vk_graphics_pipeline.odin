@@ -91,10 +91,14 @@ create_graphics_pipeline :: proc() {
 		{stageFlags = {.VERTEX}, offset = 0, size = size_of(PushConstants)},
 	}
 
+	set_layouts := [2]vk.DescriptorSetLayout {
+		vk_context.ubo_set_layout,
+		vk_context.texture_set_layout,
+	}
 	pipeline_layout_create_info := vk.PipelineLayoutCreateInfo {
 		sType                  = .PIPELINE_LAYOUT_CREATE_INFO,
-		setLayoutCount         = 1,
-		pSetLayouts            = &vk_context.descriptor_set_layout,
+		setLayoutCount         = 2,
+		pSetLayouts            = &set_layouts[0],
 		pushConstantRangeCount = u32(len(push_constants_range)),
 		pPushConstantRanges    = raw_data(push_constants_range),
 	}
@@ -163,14 +167,15 @@ create_shader_module :: proc(code: []byte) -> (module: vk.ShaderModule) {
 
 create_descriptor_pool :: proc() {
 	pool_sizes := []vk.DescriptorPoolSize {
-		{type = .COMBINED_IMAGE_SAMPLER, descriptorCount = u32(MAX_FRAMES_IN_FLIGHT)},
+		{type = .UNIFORM_BUFFER, descriptorCount = u32(MAX_FRAMES_IN_FLIGHT)},
+		{type = .COMBINED_IMAGE_SAMPLER, descriptorCount = u32(MAX_TEXTURES)},
 	}
 
 	pool_info := vk.DescriptorPoolCreateInfo {
 		sType         = .DESCRIPTOR_POOL_CREATE_INFO,
 		poolSizeCount = u32(len(pool_sizes)),
 		pPoolSizes    = raw_data(pool_sizes),
-		maxSets       = u32(MAX_FRAMES_IN_FLIGHT),
+		maxSets       = u32(MAX_FRAMES_IN_FLIGHT + MAX_TEXTURES),
 	}
 
 	vk_check(
@@ -180,37 +185,54 @@ create_descriptor_pool :: proc() {
 }
 
 create_descriptor_set_layout :: proc() {
-	sampler_layout_binding := vk.DescriptorSetLayoutBinding {
-		binding            = 0,
-		descriptorCount    = 1,
-		descriptorType     = .COMBINED_IMAGE_SAMPLER,
-		pImmutableSamplers = nil,
-		stageFlags         = {.FRAGMENT},
+	// 1. Set 0 Layout: UBO (binding = 0)
+	ubo_layout_binding := vk.DescriptorSetLayoutBinding {
+		binding         = 0,
+		descriptorCount = 1,
+		descriptorType  = .UNIFORM_BUFFER,
+		stageFlags      = {.VERTEX},
 	}
 
-	bindings: []vk.DescriptorSetLayoutBinding = {sampler_layout_binding}
-
-	layout_info := vk.DescriptorSetLayoutCreateInfo {
+	ubo_layout_info := vk.DescriptorSetLayoutCreateInfo {
 		sType        = .DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-		bindingCount = u32(len(bindings)),
-		pBindings    = raw_data(bindings),
+		bindingCount = 1,
+		pBindings    = &ubo_layout_binding,
+	}
+
+	vk_check(
+		vk.CreateDescriptorSetLayout(device(), &ubo_layout_info, nil, &vk_context.ubo_set_layout),
+		"unable to create ubo descriptor set layout",
+	)
+
+	// 2. Set 1 Layout: Texture Sampler (binding = 0)
+	sampler_layout_binding := vk.DescriptorSetLayoutBinding {
+		binding         = 0,
+		descriptorCount = 1,
+		descriptorType  = .COMBINED_IMAGE_SAMPLER,
+		stageFlags      = {.FRAGMENT},
+	}
+
+	texture_layout_info := vk.DescriptorSetLayoutCreateInfo {
+		sType        = .DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+		bindingCount = 1,
+		pBindings    = &sampler_layout_binding,
 	}
 
 	vk_check(
 		vk.CreateDescriptorSetLayout(
 			device(),
-			&layout_info,
+			&texture_layout_info,
 			nil,
-			&vk_context.descriptor_set_layout,
+			&vk_context.texture_set_layout,
 		),
-		"unable to create descriptor set layout",
+		"unable to create texture descriptor set layout",
 	)
 }
 
-create_descriptor_sets :: proc(texture: ^Texture) {
+create_uniform_descriptor_sets :: proc() {
 	layouts: [MAX_FRAMES_IN_FLIGHT]vk.DescriptorSetLayout
 	for i in 0 ..< MAX_FRAMES_IN_FLIGHT {
-		layouts[i] = vk_context.descriptor_set_layout
+		layouts[i] = vk_context.ubo_set_layout
 	}
 
 	alloc_info := vk.DescriptorSetAllocateInfo {
@@ -221,26 +243,26 @@ create_descriptor_sets :: proc(texture: ^Texture) {
 	}
 
 	vk_check(
-		vk.AllocateDescriptorSets(device(), &alloc_info, &texture.descriptor_sets[0]),
-		"unable to allocate descritor sets",
+		vk.AllocateDescriptorSets(device(), &alloc_info, &vk_context.descriptor_sets[0]),
+		"unable to allocate descriptor sets",
 	)
 
 	for i in 0 ..< MAX_FRAMES_IN_FLIGHT {
-		image_info := vk.DescriptorImageInfo {
-			imageLayout = .SHADER_READ_ONLY_OPTIMAL,
-			imageView   = texture.texture_image_view,
-			sampler     = texture.texture_sampler,
+		buffer_info := vk.DescriptorBufferInfo {
+			buffer = vk_context.uniform_buffers[i],
+			offset = 0,
+			range  = size_of(UBO),
 		}
 
 		descriptor_writes := [1]vk.WriteDescriptorSet {
 			{
 				sType = .WRITE_DESCRIPTOR_SET,
-				dstSet = texture.descriptor_sets[i],
+				dstSet = vk_context.descriptor_sets[i],
 				dstBinding = 0,
 				dstArrayElement = 0,
-				descriptorType = .COMBINED_IMAGE_SAMPLER,
+				descriptorType = .UNIFORM_BUFFER,
 				descriptorCount = 1,
-				pImageInfo = &image_info,
+				pBufferInfo = &buffer_info,
 			},
 		}
 
@@ -252,4 +274,39 @@ create_descriptor_sets :: proc(texture: ^Texture) {
 			nil,
 		)
 	}
+}
+
+create_texture_descriptor_sets :: proc(texture: ^Texture) -> (descriptor_set: vk.DescriptorSet) {
+	alloc_info := vk.DescriptorSetAllocateInfo {
+		sType              = .DESCRIPTOR_SET_ALLOCATE_INFO,
+		descriptorPool     = vk_context.descriptor_pool,
+		descriptorSetCount = 1,
+		pSetLayouts        = &vk_context.texture_set_layout,
+	}
+
+	vk_check(
+		vk.AllocateDescriptorSets(device(), &alloc_info, &descriptor_set),
+		"unable to allocate image descriptor set",
+	)
+
+	image_info := vk.DescriptorImageInfo {
+		imageLayout = .SHADER_READ_ONLY_OPTIMAL,
+		imageView   = texture.texture_image_view,
+		sampler     = texture.texture_sampler,
+	}
+
+	descriptor_writes := [1]vk.WriteDescriptorSet {
+		{
+			sType = .WRITE_DESCRIPTOR_SET,
+			dstSet = descriptor_set,
+			dstBinding = 0,
+			dstArrayElement = 0,
+			descriptorType = .COMBINED_IMAGE_SAMPLER,
+			descriptorCount = 1,
+			pImageInfo = &image_info,
+		},
+	}
+
+	vk.UpdateDescriptorSets(device(), u32(len(descriptor_writes)), &descriptor_writes[0], 0, nil)
+	return
 }

@@ -10,7 +10,6 @@ Vertex :: struct {
 
 PushConstants :: struct {
 	model: matrix[4, 4]f32,
-	vp:    matrix[4, 4]f32,
 }
 
 //odinfmt: disable

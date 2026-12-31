@@ -1,5 +1,8 @@
 package ope
 
+import "core:math/linalg"
+
+import vma "../lib/vma"
 import vk "vendor:vulkan"
 
 @(private)
@@ -14,6 +17,8 @@ begin_draw_frame :: proc() -> (u32, bool) {
 		),
 		"unable to wait for fence",
 	)
+
+	update_uniform_buffer()
 
 	image_index: u32
 	result := vk.AcquireNextImageKHR(
@@ -157,6 +162,17 @@ begin_record_command_buffer :: proc(image_index: u32) {
 		1,
 		&vk.Rect2D{extent = vk_context.swapchain.vk_extent, offset = {0, 0}},
 	)
+
+	vk.CmdBindDescriptorSets(
+		command_buffer(),
+		.GRAPHICS,
+		vk_context.pipeline_layout,
+		0,
+		1,
+		&vk_context.descriptor_sets[vk_context.frame_index],
+		0,
+		nil,
+	)
 }
 
 @(private)
@@ -174,4 +190,33 @@ end_record_command_buffer :: proc(image_index: u32) {
 	)
 
 	vk.EndCommandBuffer(vk_context.command_buffers[vk_context.frame_index])
+}
+
+update_uniform_buffer :: proc() {
+	view := get_view(&ope_context.camera)
+
+	fov: f32 = 45
+	near: f32 = 0.1
+	far: f32 = 100
+	proj := linalg.matrix4_perspective_f32(
+		f32(linalg.to_radians(fov)),
+		f32(vk_context.swapchain.vk_extent.width) / f32(vk_context.swapchain.vk_extent.height),
+		near,
+		far,
+	)
+	proj[1, 1] *= -1
+	proj[2, 2] = far / (near - far)
+	proj[2, 3] = (near * far) / (near - far)
+
+	ubo := UBO {
+		vp = proj * view,
+	}
+
+	vma.CopyMemoryToAllocation(
+		vk_context.allocator,
+		&ubo,
+		vk_context.uniform_buffers_allocations[vk_context.frame_index],
+		0,
+		size_of(UBO),
+	)
 }

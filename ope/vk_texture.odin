@@ -8,12 +8,14 @@ import vma "../lib/vma"
 import stbi "vendor:stb/image"
 import vk "vendor:vulkan"
 
+MAX_TEXTURES :: 100
+
 Texture :: struct {
 	texture_image:       vk.Image,
 	texture_image_alloc: vma.Allocation,
 	texture_image_view:  vk.ImageView,
 	texture_sampler:     vk.Sampler,
-	descriptor_sets:     [MAX_FRAMES_IN_FLIGHT]vk.DescriptorSet,
+	descriptor_set:      vk.DescriptorSet,
 }
 
 create_texture_image :: proc(path: cstring) -> (texture: Texture) {
@@ -93,6 +95,7 @@ create_texture_image :: proc(path: cstring) -> (texture: Texture) {
 	)
 
 	vma.DestroyBuffer(vk_context.allocator, staging_buffer, alloc)
+
 	return
 }
 
@@ -216,8 +219,7 @@ load_texture :: proc(path: cstring) -> (texture: Texture) {
 	texture = create_texture_image(path)
 	create_texture_image_view(&texture)
 	create_texture_sampler(&texture)
-
-	create_descriptor_sets(&texture)
+	texture.descriptor_set = create_texture_descriptor_sets(&texture)
 	return
 }
 
