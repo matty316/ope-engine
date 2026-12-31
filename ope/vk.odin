@@ -34,6 +34,7 @@ VkContext :: struct {
 	frame_index:           u32,
 	frambuffer_resized:    bool,
 	allocator:             vma.Allocator,
+	texture_image:         vk.Image,
 }
 
 @(private)
@@ -47,6 +48,7 @@ init_vulkan :: proc() {
 	create_image_views()
 	create_graphics_pipeline()
 	create_command_pool()
+	create_texture_image()
 	create_command_buffer()
 	create_sync_objects()
 }

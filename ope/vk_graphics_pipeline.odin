@@ -87,10 +87,15 @@ create_graphics_pipeline :: proc() {
 		pAttachments    = &color_blend_attachment,
 	}
 
+	push_constants_range := []vk.PushConstantRange {
+		{stageFlags = {.VERTEX}, offset = 0, size = size_of(PushConstants)},
+	}
+
 	pipeline_layout_create_info := vk.PipelineLayoutCreateInfo {
 		sType                  = .PIPELINE_LAYOUT_CREATE_INFO,
 		setLayoutCount         = 0,
-		pushConstantRangeCount = 0,
+		pushConstantRangeCount = u32(len(push_constants_range)),
+		pPushConstantRanges    = raw_data(push_constants_range),
 	}
 
 	vk_check(

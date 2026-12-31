@@ -8,10 +8,17 @@ struct VertexOutput {
   float3 color;
 };
 
+struct PushConstants {
+  float4x4 model;
+  float4x4 vp;
+};
+
+[[vk::push_constant]] PushConstants matrices;
+
 [shader("vertex")]
 VertexOutput vertMain(VSInput in) {
   VertexOutput out;
-  out.pos = float4(in.in_pos, 0.0, 1.0);
+  out.pos = mul(matrices.vp, mul(matrices.model ,float4(in.in_pos, 0.0, 1.0)));
   out.color = in.in_color;
   return out;
 }
