@@ -68,6 +68,9 @@ init_vulkan :: proc() {
 vk_cleanup :: proc() {
 	vk.DeviceWaitIdle(vk_context.device.vk_device)
 
+	vk.DestroyDescriptorPool(device(), vk_context.descriptor_pool, nil)
+	vk.DestroyDescriptorSetLayout(device(), vk_context.descriptor_set_layout, nil)
+
 	vk.DestroySampler(device(), vk_context.texture_sampler, nil)
 	vk.DestroyImageView(device(), vk_context.texture_image_view, nil)
 
