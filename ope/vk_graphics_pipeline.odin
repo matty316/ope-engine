@@ -208,5 +208,48 @@ create_descriptor_set_layout :: proc() {
 }
 
 create_descriptor_sets :: proc() {
+	layouts: [MAX_FRAMES_IN_FLIGHT]vk.DescriptorSetLayout
+	for i in 0 ..< MAX_FRAMES_IN_FLIGHT {
+		layouts[i] = vk_context.descriptor_set_layout
+	}
 
+	alloc_info := vk.DescriptorSetAllocateInfo {
+		sType              = .DESCRIPTOR_SET_ALLOCATE_INFO,
+		descriptorPool     = vk_context.descriptor_pool,
+		descriptorSetCount = u32(MAX_FRAMES_IN_FLIGHT),
+		pSetLayouts        = &layouts[0],
+	}
+
+	vk_check(
+		vk.AllocateDescriptorSets(device(), &alloc_info, &vk_context.descriptor_sets[0]),
+		"unable to allocate descritor sets",
+	)
+
+	for i in 0 ..< MAX_FRAMES_IN_FLIGHT {
+		image_info := vk.DescriptorImageInfo {
+			imageLayout = .SHADER_READ_ONLY_OPTIMAL,
+			imageView   = vk_context.texture_image_view,
+			sampler     = vk_context.texture_sampler,
+		}
+
+		descriptor_writes := [1]vk.WriteDescriptorSet {
+			{
+				sType = .WRITE_DESCRIPTOR_SET,
+				dstSet = vk_context.descriptor_sets[i],
+				dstBinding = 0,
+				dstArrayElement = 0,
+				descriptorType = .COMBINED_IMAGE_SAMPLER,
+				descriptorCount = 1,
+				pImageInfo = &image_info,
+			},
+		}
+
+		vk.UpdateDescriptorSets(
+			device(),
+			u32(len(descriptor_writes)),
+			&descriptor_writes[0],
+			0,
+			nil,
+		)
+	}
 }

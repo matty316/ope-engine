@@ -40,6 +40,7 @@ VkContext :: struct {
 	texture_sampler:       vk.Sampler,
 	descriptor_set_layout: vk.DescriptorSetLayout,
 	descriptor_pool:       vk.DescriptorPool,
+	descriptor_sets:       [MAX_FRAMES_IN_FLIGHT]vk.DescriptorSet,
 }
 
 @(private)
@@ -115,4 +116,8 @@ check :: proc(err: vkb.Error, message: string) {
 
 device :: proc() -> vk.Device {
 	return vk_context.device.vk_device
+}
+
+command_buffer :: proc() -> vk.CommandBuffer {
+	return vk_context.command_buffers[vk_context.frame_index]
 }
