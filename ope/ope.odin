@@ -21,6 +21,7 @@ OpeContext :: struct {
 	look_sensitivity: f32,
 	delta_time:       f32,
 	last_counter:     u64,
+	floor:            Shape,
 }
 
 @(private)
@@ -51,6 +52,8 @@ init :: proc() {
 	assert(rel_mode_ok)
 
 	init_vulkan()
+
+	ope_context.floor = init_quad()
 }
 
 cleanup :: proc() {

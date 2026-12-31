@@ -26,7 +26,7 @@ Camera :: struct {
 	mouse_sensitivity: f32,
 }
 
-camera :: proc(position: [3]f32 = {0, 0, 3}, up: [3]f32 = {0, 0, 1}) -> Camera {
+camera :: proc(position: [3]f32 = {0, 0, 3}, up: [3]f32 = {0, 1, 0}) -> Camera {
 	c := Camera {
 		position          = position,
 		up                = up,
