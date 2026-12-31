@@ -11,21 +11,23 @@ Shape :: struct {
 	index_buffer:     vk.Buffer,
 	has_index_buffer: bool,
 	index_count:      u32,
+	texture:          ^Texture,
 }
 
-
-init_triangle :: proc() -> (triangle: Shape) {
+init_triangle :: proc(texture: ^Texture) -> (triangle: Shape) {
 	triangle.vertex_buffer = create_vertex_buffer(TRIANGLE_VERTICES)
 	triangle.has_index_buffer = false
 	triangle.index_count = 3
+	triangle.texture = texture
 	return
 }
 
-init_quad :: proc() -> (quad: Shape) {
+init_quad :: proc(texture: ^Texture) -> (quad: Shape) {
 	quad.vertex_buffer = create_vertex_buffer(QUAD_VERTICES)
 	quad.index_buffer = create_index_buffer(QUAD_INDICES)
 	quad.has_index_buffer = true
 	quad.index_count = 6
+	quad.texture = texture
 	return
 }
 
@@ -86,6 +88,17 @@ draw_shape :: proc(
 		0,
 		size_of(push_constants),
 		&push_constants,
+	)
+
+	vk.CmdBindDescriptorSets(
+		command_buffer(),
+		.GRAPHICS,
+		vk_context.pipeline_layout,
+		0,
+		1,
+		&shape.texture.descriptor_sets[vk_context.frame_index],
+		0,
+		nil,
 	)
 
 	if shape.has_index_buffer {

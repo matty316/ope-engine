@@ -157,17 +157,6 @@ begin_record_command_buffer :: proc(image_index: u32) {
 		1,
 		&vk.Rect2D{extent = vk_context.swapchain.vk_extent, offset = {0, 0}},
 	)
-
-	vk.CmdBindDescriptorSets(
-		command_buffer(),
-		.GRAPHICS,
-		vk_context.pipeline_layout,
-		0,
-		1,
-		&vk_context.descriptor_sets[vk_context.frame_index],
-		0,
-		nil,
-	)
 }
 
 @(private)

@@ -5,7 +5,8 @@ import "../ope"
 main :: proc() {
 	ope.init()
 
-	shape := ope.init_quad()
+	texture := ope.load_texture("../textures/statue.jpg")
+	shape := ope.init_quad(&texture)
 
 	for !ope.window_should_close() {
 		ope.begin_drawing()

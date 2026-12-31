@@ -33,13 +33,8 @@ VkContext :: struct {
 	frame_index:           u32,
 	frambuffer_resized:    bool,
 	allocator:             vma.Allocator,
-	texture_image:         vk.Image,
-	texture_image_alloc:   vma.Allocation,
-	texture_image_view:    vk.ImageView,
-	texture_sampler:       vk.Sampler,
 	descriptor_set_layout: vk.DescriptorSetLayout,
 	descriptor_pool:       vk.DescriptorPool,
-	descriptor_sets:       [MAX_FRAMES_IN_FLIGHT]vk.DescriptorSet,
 }
 
 @(private)
@@ -54,11 +49,7 @@ init_vulkan :: proc() {
 	create_descriptor_set_layout()
 	create_graphics_pipeline()
 	create_command_pool()
-	create_texture_image()
-	create_texture_image_view()
-	create_texture_sampler()
 	create_descriptor_pool()
-	create_descriptor_sets()
 	create_command_buffer()
 	create_sync_objects()
 }
@@ -69,15 +60,6 @@ vk_cleanup :: proc() {
 
 	vk.DestroyDescriptorPool(device(), vk_context.descriptor_pool, nil)
 	vk.DestroyDescriptorSetLayout(device(), vk_context.descriptor_set_layout, nil)
-
-	vk.DestroySampler(device(), vk_context.texture_sampler, nil)
-	vk.DestroyImageView(device(), vk_context.texture_image_view, nil)
-
-	vma.DestroyImage(
-		vk_context.allocator,
-		vk_context.texture_image,
-		vk_context.texture_image_alloc,
-	)
 
 	vma.DestroyAllocator(vk_context.allocator)
 

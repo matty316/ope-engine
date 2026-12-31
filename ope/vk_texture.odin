@@ -8,11 +8,17 @@ import vma "../lib/vma"
 import stbi "vendor:stb/image"
 import vk "vendor:vulkan"
 
-Texture :: struct {}
+Texture :: struct {
+	texture_image:       vk.Image,
+	texture_image_alloc: vma.Allocation,
+	texture_image_view:  vk.ImageView,
+	texture_sampler:     vk.Sampler,
+	descriptor_sets:     [MAX_FRAMES_IN_FLIGHT]vk.DescriptorSet,
+}
 
-create_texture_image :: proc() {
+create_texture_image :: proc(path: cstring) -> (texture: Texture) {
 	w, h: i32
-	pixels := stbi.load("../textures/statue.jpg", &w, &h, nil, 4)
+	pixels := stbi.load(path, &w, &h, nil, 4)
 	size := w * h * 4
 	if pixels == nil {
 		fmt.eprintfln("unable to load image")
@@ -70,23 +76,24 @@ create_texture_image :: proc() {
 			vk_context.allocator,
 			img_create_info,
 			img_alloc_create_info,
-			&vk_context.texture_image,
-			&vk_context.texture_image_alloc,
+			&texture.texture_image,
+			&texture.texture_image_alloc,
 			nil,
 		),
 		"unable to create image",
 	)
 
-	transition_image(vk_context.texture_image, .R8G8B8A8_SRGB, .UNDEFINED, .TRANSFER_DST_OPTIMAL)
-	copy_buffer_to_image(staging_buffer, vk_context.texture_image, u32(w), u32(h))
+	transition_image(texture.texture_image, .R8G8B8A8_SRGB, .UNDEFINED, .TRANSFER_DST_OPTIMAL)
+	copy_buffer_to_image(staging_buffer, texture.texture_image, u32(w), u32(h))
 	transition_image(
-		vk_context.texture_image,
+		texture.texture_image,
 		.R8G8B8A8_SRGB,
 		.TRANSFER_DST_OPTIMAL,
 		.SHADER_READ_ONLY_OPTIMAL,
 	)
 
 	vma.DestroyBuffer(vk_context.allocator, staging_buffer, alloc)
+	return
 }
 
 transition_image :: proc(
@@ -155,10 +162,10 @@ copy_buffer_to_image :: proc(buffer: vk.Buffer, image: vk.Image, w, h: u32) {
 	end_single_time_commands(cmd_buf)
 }
 
-create_texture_image_view :: proc() {
+create_texture_image_view :: proc(texture: ^Texture) {
 	view_info := vk.ImageViewCreateInfo {
 		sType = .IMAGE_VIEW_CREATE_INFO,
-		image = vk_context.texture_image,
+		image = texture.texture_image,
 		viewType = .D2,
 		format = .R8G8B8A8_SRGB,
 		subresourceRange = {
@@ -171,12 +178,12 @@ create_texture_image_view :: proc() {
 	}
 
 	vk_check(
-		vk.CreateImageView(device(), &view_info, nil, &vk_context.texture_image_view),
+		vk.CreateImageView(device(), &view_info, nil, &texture.texture_image_view),
 		"failed to create texture image view",
 	)
 }
 
-create_texture_sampler :: proc() {
+create_texture_sampler :: proc(texture: ^Texture) {
 	properties: vk.PhysicalDeviceProperties
 	vk.GetPhysicalDeviceProperties(vk_context.physical_device.vk_physical_device, &properties)
 
@@ -200,7 +207,23 @@ create_texture_sampler :: proc() {
 	}
 
 	vk_check(
-		vk.CreateSampler(device(), &sampler_info, nil, &vk_context.texture_sampler),
+		vk.CreateSampler(device(), &sampler_info, nil, &texture.texture_sampler),
 		"unable to create sampler",
 	)
+}
+
+load_texture :: proc(path: cstring) -> (texture: Texture) {
+	texture = create_texture_image(path)
+	create_texture_image_view(&texture)
+	create_texture_sampler(&texture)
+
+	create_descriptor_sets(&texture)
+	return
+}
+
+destroy_texture :: proc(texture: ^Texture) {
+	vk.DestroySampler(device(), texture.texture_sampler, nil)
+	vk.DestroyImageView(device(), texture.texture_image_view, nil)
+
+	vma.DestroyImage(vk_context.allocator, texture.texture_image, texture.texture_image_alloc)
 }
