@@ -53,36 +53,14 @@ create_texture_image :: proc(path: cstring) -> (texture: VkTexture) {
 	mem.copy(alloc_info.pMappedData, pixels, int(size))
 	stbi.image_free(pixels)
 
-	img_create_info := vk.ImageCreateInfo {
-		sType = .IMAGE_CREATE_INFO,
-		imageType = .D2,
-		extent = {width = u32(w), height = u32(h), depth = 1},
-		mipLevels = 1,
-		arrayLayers = 1,
-		format = .R8G8B8A8_SRGB,
-		tiling = .OPTIMAL,
-		initialLayout = .UNDEFINED,
-		usage = {.TRANSFER_DST, .SAMPLED},
-		sharingMode = .EXCLUSIVE,
-		samples = {._1},
-	}
-
-	img_alloc_create_info := vma.AllocationCreateInfo {
-		usage    = .AUTO,
-		flags    = {.DEDICATED_MEMORY},
-		priority = 1,
-	}
-
-	vk_check(
-		vma.CreateImage(
-			vk_context.allocator,
-			img_create_info,
-			img_alloc_create_info,
-			&texture.texture_image,
-			&texture.texture_image_alloc,
-			nil,
-		),
-		"unable to create image",
+	create_image(
+		u32(w),
+		u32(h),
+		.R8G8B8A8_SRGB,
+		.OPTIMAL,
+		{.TRANSFER_DST, .SAMPLED},
+		&texture.texture_image,
+		&texture.texture_image_alloc,
 	)
 
 	transition_image(texture.texture_image, .R8G8B8A8_SRGB, .UNDEFINED, .TRANSFER_DST_OPTIMAL)
@@ -97,50 +75,6 @@ create_texture_image :: proc(path: cstring) -> (texture: VkTexture) {
 	vma.DestroyBuffer(vk_context.allocator, staging_buffer, alloc)
 
 	return
-}
-
-transition_image :: proc(
-	img: vk.Image,
-	format: vk.Format,
-	old_layout: vk.ImageLayout,
-	new_layout: vk.ImageLayout,
-) {
-	cmd_buf := begin_single_time_commands()
-
-	barrier := vk.ImageMemoryBarrier {
-		sType = .IMAGE_MEMORY_BARRIER,
-		oldLayout = old_layout,
-		newLayout = new_layout,
-		srcQueueFamilyIndex = vk.QUEUE_FAMILY_IGNORED,
-		dstQueueFamilyIndex = vk.QUEUE_FAMILY_IGNORED,
-		image = img,
-		subresourceRange = {
-			aspectMask = {.COLOR},
-			baseMipLevel = 0,
-			levelCount = 1,
-			baseArrayLayer = 0,
-			layerCount = 1,
-		},
-	}
-
-	src_stage: vk.PipelineStageFlags
-	dst_stage: vk.PipelineStageFlags
-
-	if old_layout == .UNDEFINED && new_layout == .TRANSFER_DST_OPTIMAL {
-		barrier.srcAccessMask = {}
-		barrier.dstAccessMask = {.TRANSFER_WRITE}
-		src_stage = {.TOP_OF_PIPE}
-		dst_stage = {.TRANSFER}
-	} else if old_layout == .TRANSFER_DST_OPTIMAL && new_layout == .SHADER_READ_ONLY_OPTIMAL {
-		barrier.srcAccessMask = {.TRANSFER_WRITE}
-		barrier.dstAccessMask = {.SHADER_READ}
-		src_stage = {.TRANSFER}
-		dst_stage = {.FRAGMENT_SHADER}
-	}
-
-	vk.CmdPipelineBarrier(cmd_buf, src_stage, dst_stage, {}, 0, nil, 0, nil, 1, &barrier)
-
-	end_single_time_commands(cmd_buf)
 }
 
 copy_buffer_to_image :: proc(buffer: vk.Buffer, image: vk.Image, w, h: u32) {
@@ -166,24 +100,7 @@ copy_buffer_to_image :: proc(buffer: vk.Buffer, image: vk.Image, w, h: u32) {
 }
 
 create_texture_image_view :: proc(texture: ^VkTexture) {
-	view_info := vk.ImageViewCreateInfo {
-		sType = .IMAGE_VIEW_CREATE_INFO,
-		image = texture.texture_image,
-		viewType = .D2,
-		format = .R8G8B8A8_SRGB,
-		subresourceRange = {
-			aspectMask = {.COLOR},
-			baseMipLevel = 0,
-			levelCount = 1,
-			baseArrayLayer = 0,
-			layerCount = 1,
-		},
-	}
-
-	vk_check(
-		vk.CreateImageView(device(), &view_info, nil, &texture.texture_image_view),
-		"failed to create texture image view",
-	)
+	texture.texture_image_view = create_image_view(texture.texture_image, .R8G8B8A8_SRGB, {.COLOR})
 }
 
 create_texture_sampler :: proc(texture: ^VkTexture) {

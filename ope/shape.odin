@@ -12,6 +12,10 @@ init_quad :: proc() -> Shape {
 	return vk_init_quad()
 }
 
+init_cube :: proc() -> Shape {
+	return vk_init_cube()
+}
+
 draw_floor :: proc(texture: ^Texture) {
 	draw_shape(
 		&ope_context.floor,

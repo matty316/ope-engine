@@ -6,13 +6,12 @@ main :: proc() {
 	ope.init()
 
 	texture := ope.load_texture("../textures/container.jpg")
-	shape := ope.init_quad()
+	shape := ope.init_cube()
 
 	for !ope.window_should_close() {
 		ope.begin_drawing()
 
 		ope.draw_shape(&shape, &texture)
-		ope.draw_floor(&texture)
 
 		ope.end_drawing()
 	}

@@ -28,6 +28,14 @@ vk_init_quad :: proc() -> (quad: VkShape) {
 	return
 }
 
+vk_init_cube :: proc() -> (cube: VkShape) {
+	cube.vertex_buffer = create_vertex_buffer(CUBE_VERTICES)
+	cube.index_buffer = create_index_buffer(CUBE_INDICES)
+	cube.has_index_buffer = true
+	cube.index_count = 36
+	return
+}
+
 vk_draw_shape :: proc(
 	shape: ^VkShape,
 	texture: ^VkTexture,

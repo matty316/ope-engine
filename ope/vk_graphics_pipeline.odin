@@ -68,6 +68,15 @@ create_graphics_pipeline :: proc() {
 		lineWidth               = 1,
 	}
 
+	depth_stencil := vk.PipelineDepthStencilStateCreateInfo {
+		sType                 = .PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO,
+		depthTestEnable       = true,
+		depthWriteEnable      = true,
+		depthCompareOp        = .LESS,
+		depthBoundsTestEnable = false,
+		stencilTestEnable     = false,
+	}
+
 	multisampling := vk.PipelineMultisampleStateCreateInfo {
 		sType                = .PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
 		rasterizationSamples = {._1},
@@ -95,6 +104,7 @@ create_graphics_pipeline :: proc() {
 		vk_context.ubo_set_layout,
 		vk_context.texture_set_layout,
 	}
+
 	pipeline_layout_create_info := vk.PipelineLayoutCreateInfo {
 		sType                  = .PIPELINE_LAYOUT_CREATE_INFO,
 		setLayoutCount         = 2,
@@ -117,6 +127,7 @@ create_graphics_pipeline :: proc() {
 		sType                   = .PIPELINE_RENDERING_CREATE_INFO,
 		colorAttachmentCount    = 1,
 		pColorAttachmentFormats = &vk_context.swapchain.vk_image_format,
+		depthAttachmentFormat   = find_depth_format(),
 	}
 
 	graphics_pipeline_create_info := vk.GraphicsPipelineCreateInfo {
@@ -127,6 +138,7 @@ create_graphics_pipeline :: proc() {
 		pInputAssemblyState = &input_assembly,
 		pViewportState      = &viewport_state,
 		pRasterizationState = &rasterizer,
+		pDepthStencilState  = &depth_stencil,
 		pMultisampleState   = &multisampling,
 		pColorBlendState    = &color_blending,
 		pDynamicState       = &dynamic_state,

@@ -104,13 +104,25 @@ begin_record_command_buffer :: proc(image_index: u32) {
 	)
 
 	transition_image_layout(
-		image_index,
+		vk_context.swapchain_images[image_index],
 		.UNDEFINED,
 		.COLOR_ATTACHMENT_OPTIMAL,
 		{},
 		{.COLOR_ATTACHMENT_WRITE},
 		{.COLOR_ATTACHMENT_OUTPUT},
 		{.COLOR_ATTACHMENT_OUTPUT},
+		{.COLOR},
+	)
+
+	transition_image_layout(
+		vk_context.depth_image,
+		.UNDEFINED,
+		.DEPTH_ATTACHMENT_OPTIMAL,
+		{.DEPTH_STENCIL_ATTACHMENT_WRITE},
+		{.DEPTH_STENCIL_ATTACHMENT_WRITE},
+		{.EARLY_FRAGMENT_TESTS, .LATE_FRAGMENT_TESTS},
+		{.EARLY_FRAGMENT_TESTS, .LATE_FRAGMENT_TESTS},
+		{.DEPTH},
 	)
 
 	clear_color := vk.ClearValue {
@@ -126,12 +138,26 @@ begin_record_command_buffer :: proc(image_index: u32) {
 		clearValue  = clear_color,
 	}
 
+	clear_depth := vk.ClearValue {
+		depthStencil = vk.ClearDepthStencilValue{1, 0},
+	}
+
+	depth_attachment_info := vk.RenderingAttachmentInfo {
+		sType       = .RENDERING_ATTACHMENT_INFO,
+		imageView   = vk_context.depth_image_view,
+		imageLayout = .DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+		loadOp      = .CLEAR,
+		storeOp     = .DONT_CARE,
+		clearValue  = clear_depth,
+	}
+
 	rendering_info := vk.RenderingInfo {
 		sType = .RENDERING_INFO,
 		renderArea = {offset = {0, 0}, extent = vk_context.swapchain.vk_extent},
 		layerCount = 1,
 		colorAttachmentCount = 1,
 		pColorAttachments = &attachment_info,
+		pDepthAttachment = &depth_attachment_info,
 	}
 
 	vk.CmdBeginRendering(vk_context.command_buffers[vk_context.frame_index], &rendering_info)
@@ -180,13 +206,14 @@ end_record_command_buffer :: proc(image_index: u32) {
 	vk.CmdEndRendering(vk_context.command_buffers[vk_context.frame_index])
 
 	transition_image_layout(
-		image_index,
+		vk_context.swapchain_images[image_index],
 		.COLOR_ATTACHMENT_OPTIMAL,
 		.PRESENT_SRC_KHR,
 		{.COLOR_ATTACHMENT_WRITE},
 		{},
 		{.COLOR_ATTACHMENT_OUTPUT},
 		{.BOTTOM_OF_PIPE},
+		{.COLOR},
 	)
 
 	vk.EndCommandBuffer(vk_context.command_buffers[vk_context.frame_index])

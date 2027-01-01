@@ -1,12 +1,12 @@
 struct VSInput {
   float3 pos;
-  float3 color;
+  float3 norm;
   float2 uv;
 };
 
 struct VertexOutput {
   float4 pos : SV_Position;
-  float3 color;
+  float3 norm;
   float2 uv;
 };
 
@@ -26,7 +26,7 @@ struct PushConstants {
 VertexOutput vertMain(VSInput in) {
   VertexOutput out;
   out.pos = mul(ubo.vp, mul(matrices.model ,float4(in.pos, 1.0)));
-  out.color = in.color;
+  out.norm = in.norm;
   out.uv = in.uv;
   return out;
 }
