@@ -17,6 +17,8 @@ init_shape :: proc(vertices: []Vertex, indices: []u16) -> Shape {
 	} else {
 		when ODIN_OS == .Darwin {
 			return mtl_init_shape(vertices, indices)
+		} else {
+			return {}
 		}
 	}
 }
@@ -27,6 +29,8 @@ init_triangle :: proc() -> Shape {
 	} else {
 		when ODIN_OS == .Darwin {
 			return mtl_init_triangle()
+		} else {
+			return {}
 		}
 	}
 }
@@ -37,6 +41,8 @@ init_quad :: proc() -> Shape {
 	} else {
 		when ODIN_OS == .Darwin {
 			return mtl_init_quad()
+		} else {
+			return {}
 		}
 	}
 }
@@ -47,6 +53,8 @@ init_cube :: proc() -> Shape {
 	} else {
 		when ODIN_OS == .Darwin {
 			return mtl_init_cube()
+		} else {
+			return {}
 		}
 	}
 }
@@ -71,24 +79,22 @@ draw_shape :: proc(
 	rotation: [3]f32 = {1, 1, 1},
 	scale: [3]f32 = {1, 1, 1},
 ) {
-	switch &s in shape {
-	case VkShape:
+	if backend(.Vulkan) {
 		tex := texture == nil ? &ope_context.white_texture : texture
-		vk_draw_shape(&s, &tex.(VkTexture), color, pos, angle, rotation, scale)
-	case MtlShape:
+		vk_draw_shape(&shape.(VkShape), &tex.(VkTexture), color, pos, angle, rotation, scale)
+	} else {
 		when ODIN_OS == .Darwin {
-			mtl_draw_shape(&s)
+			mtl_draw_shape(&shape.(MtlShape))
 		}
 	}
 }
 
 destroy_shape :: proc(shape: ^Shape) {
-	switch &s in shape {
-	case VkShape:
-		vk_destroy_shape(&s)
-	case MtlShape:
+	if backend(.Vulkan) {
+		vk_destroy_shape(&shape.(VkShape))
+	} else {
 		when ODIN_OS == .Darwin {
-			mtl_destroy_shape(&s)
+			mtl_destroy_shape(&shape.(MtlShape))
 		}
 	}
 }

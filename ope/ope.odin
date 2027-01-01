@@ -38,8 +38,16 @@ OpeContext :: struct {
 @(private)
 ope_context: OpeContext
 
-init :: proc(backend: Backend = .Vulkan) {
-	ope_context.backend = backend
+init :: proc(b: Backend = .Vulkan) {
+	ope_context.backend = b
+
+	if backend(.Metal) {
+		when ODIN_OS != .Darwin {
+			fmt.println("ope, metal is only available on apple platforms. switching to vulkan")
+			ope_context.backend = .Vulkan
+		}
+	}
+
 	ope_context.should_close = false
 	ope_context.camera = camera()
 	stbi.set_flip_vertically_on_load(1)
@@ -62,9 +70,9 @@ init :: proc(backend: Backend = .Vulkan) {
 	rel_mode_ok := sdl.SetWindowRelativeMouseMode(window(), true)
 	assert(rel_mode_ok)
 
-	if backend == .Vulkan do init_vulkan()
+	if backend(.Vulkan) do init_vulkan()
 	when ODIN_OS == .Darwin {
-		if backend == .Metal do init_metal()
+		if backend(.Metal) do init_metal()
 	}
 
 	ope_context.floor = init_quad()
@@ -79,7 +87,9 @@ cleanup :: proc() {
 	if backend(.Vulkan) {
 		vk_cleanup()
 	} else {
-		mtl_cleanup()
+		when ODIN_OS == .Darwin {
+			mtl_cleanup()
+		}
 	}
 	sdl.DestroyWindow(ope_context.window)
 }
@@ -98,7 +108,9 @@ begin_drawing :: proc() {
 	if backend(.Vulkan) {
 		ope_context.image_index, ope_context.begin_drawing_ok = begin_draw_frame()
 	} else {
-		mtl_begin_drawing()
+		when ODIN_OS == .Darwin {
+			mtl_begin_drawing()
+		}
 	}
 }
 
@@ -108,7 +120,9 @@ end_drawing :: proc() {
 			end_draw_frame(ope_context.image_index)
 		}
 	} else {
-		mtl_end_drawing()
+		when ODIN_OS == .Darwin {
+			mtl_end_drawing()
+		}
 	}
 }
 
