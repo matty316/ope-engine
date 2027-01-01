@@ -5,7 +5,6 @@ import "core:os"
 
 import vkb "../lib/vkb"
 import vma "../lib/vma"
-import sdl "vendor:sdl3"
 import vk "vendor:vulkan"
 
 @(private)
