@@ -9,5 +9,8 @@ load_texture :: proc(path: cstring) -> Texture {
 }
 
 destroy_texture :: proc(texture: ^Texture) {
-	vk_destroy_texture(&texture.(VkTexture))
+	switch &t in texture {
+	case VkTexture:
+		vk_destroy_texture(&t)
+	}
 }
