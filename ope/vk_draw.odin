@@ -112,6 +112,7 @@ begin_record_command_buffer :: proc(image_index: u32) {
 		{.COLOR_ATTACHMENT_OUTPUT},
 		{.COLOR_ATTACHMENT_OUTPUT},
 		{.COLOR},
+		1,
 	)
 
 	transition_image_layout(
@@ -123,6 +124,7 @@ begin_record_command_buffer :: proc(image_index: u32) {
 		{.EARLY_FRAGMENT_TESTS, .LATE_FRAGMENT_TESTS},
 		{.EARLY_FRAGMENT_TESTS, .LATE_FRAGMENT_TESTS},
 		{.DEPTH},
+		1,
 	)
 
 	clear_color := vk.ClearValue {
@@ -214,6 +216,7 @@ end_record_command_buffer :: proc(image_index: u32) {
 		{.COLOR_ATTACHMENT_OUTPUT},
 		{.BOTTOM_OF_PIPE},
 		{.COLOR},
+		1,
 	)
 
 	vk.EndCommandBuffer(vk_context.command_buffers[vk_context.frame_index])

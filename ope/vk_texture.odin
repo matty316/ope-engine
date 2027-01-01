@@ -1,6 +1,7 @@
 package ope
 
 import "core:fmt"
+import "core:math"
 import "core:mem"
 import "core:os"
 
@@ -16,6 +17,7 @@ VkTexture :: struct {
 	texture_image_view:  vk.ImageView,
 	texture_sampler:     vk.Sampler,
 	descriptor_set:      vk.DescriptorSet,
+	mip_levels:          u32,
 }
 
 create_texture_image :: proc(path: cstring) -> (texture: VkTexture) {
@@ -26,6 +28,8 @@ create_texture_image :: proc(path: cstring) -> (texture: VkTexture) {
 		fmt.eprintfln("unable to load image")
 		os.exit(1)
 	}
+
+	texture.mip_levels = u32(math.floor(math.log2(math.max(f32(w), f32(h))))) + 1
 
 	staging_buffer_info := vk.BufferCreateInfo {
 		sType = .BUFFER_CREATE_INFO,
@@ -56,25 +60,139 @@ create_texture_image :: proc(path: cstring) -> (texture: VkTexture) {
 	create_image(
 		u32(w),
 		u32(h),
+		texture.mip_levels,
 		.R8G8B8A8_SRGB,
 		.OPTIMAL,
-		{.TRANSFER_DST, .SAMPLED},
+		{.TRANSFER_DST, .SAMPLED, .TRANSFER_SRC},
 		&texture.texture_image,
 		&texture.texture_image_alloc,
 	)
 
-	transition_image(texture.texture_image, .R8G8B8A8_SRGB, .UNDEFINED, .TRANSFER_DST_OPTIMAL)
-	copy_buffer_to_image(staging_buffer, texture.texture_image, u32(w), u32(h))
 	transition_image(
 		texture.texture_image,
 		.R8G8B8A8_SRGB,
+		.UNDEFINED,
 		.TRANSFER_DST_OPTIMAL,
-		.SHADER_READ_ONLY_OPTIMAL,
+		texture.mip_levels,
 	)
+	copy_buffer_to_image(staging_buffer, texture.texture_image, u32(w), u32(h))
+	generate_mipmaps(texture.texture_image, .R8G8B8A8_SRGB, w, h, texture.mip_levels)
 
 	vma.DestroyBuffer(vk_context.allocator, staging_buffer, alloc)
 
 	return
+}
+
+generate_mipmaps :: proc(image: vk.Image, format: vk.Format, w, h: i32, mip_levels: u32) {
+	props: vk.FormatProperties
+	vk.GetPhysicalDeviceFormatProperties(
+		vk_context.physical_device.vk_physical_device,
+		format,
+		&props,
+	)
+
+	if .SAMPLED_IMAGE_FILTER_LINEAR not_in props.optimalTilingFeatures {
+		fmt.println("texture image format does not support linear blitting")
+		os.exit(1)
+	}
+
+	cmd_buf := begin_single_time_commands()
+
+	barrier := vk.ImageMemoryBarrier {
+		sType = .IMAGE_MEMORY_BARRIER,
+		image = image,
+		srcQueueFamilyIndex = vk.QUEUE_FAMILY_IGNORED,
+		dstQueueFamilyIndex = vk.QUEUE_FAMILY_IGNORED,
+		subresourceRange = {
+			aspectMask = {.COLOR},
+			baseArrayLayer = 0,
+			layerCount = 1,
+			levelCount = 1,
+		},
+	}
+
+	mip_w := w
+	mip_h := h
+
+	for i in 1 ..< mip_levels {
+		barrier.subresourceRange.baseMipLevel = i - 1
+		barrier.oldLayout = .TRANSFER_DST_OPTIMAL
+		barrier.newLayout = .TRANSFER_SRC_OPTIMAL
+		barrier.srcAccessMask = {.TRANSFER_WRITE}
+		barrier.dstAccessMask = {.TRANSFER_READ}
+
+		vk.CmdPipelineBarrier(cmd_buf, {.TRANSFER}, {.TRANSFER}, {}, 0, nil, 0, nil, 1, &barrier)
+
+		blit := vk.ImageBlit {
+			srcOffsets = {{0, 0, 0}, {mip_w, mip_h, 1}},
+			srcSubresource = {
+				aspectMask = {.COLOR},
+				mipLevel = i - 1,
+				baseArrayLayer = 0,
+				layerCount = 1,
+			},
+			dstOffsets = {{0, 0, 0}, {mip_w > 1 ? mip_w / 2 : 1, mip_h > 1 ? mip_h / 2 : 1, 1}},
+			dstSubresource = {
+				aspectMask = {.COLOR},
+				mipLevel = i,
+				baseArrayLayer = 0,
+				layerCount = 1,
+			},
+		}
+
+		vk.CmdBlitImage(
+			cmd_buf,
+			image,
+			.TRANSFER_SRC_OPTIMAL,
+			image,
+			.TRANSFER_DST_OPTIMAL,
+			1,
+			&blit,
+			.LINEAR,
+		)
+
+		barrier.oldLayout = .TRANSFER_SRC_OPTIMAL
+		barrier.newLayout = .SHADER_READ_ONLY_OPTIMAL
+		barrier.srcAccessMask = {.TRANSFER_READ}
+		barrier.dstAccessMask = {.SHADER_READ}
+
+		vk.CmdPipelineBarrier(
+			cmd_buf,
+			{.TRANSFER},
+			{.FRAGMENT_SHADER},
+			{},
+			0,
+			nil,
+			0,
+			nil,
+			1,
+			&barrier,
+		)
+
+		if mip_w > 1 do mip_w /= 2
+		if mip_h > 1 do mip_h /= 2
+	}
+
+	barrier.subresourceRange.baseMipLevel = mip_levels - 1
+	barrier.oldLayout = .TRANSFER_DST_OPTIMAL
+	barrier.newLayout = .SHADER_READ_ONLY_OPTIMAL
+	barrier.srcAccessMask = {.TRANSFER_WRITE}
+	barrier.dstAccessMask = {.SHADER_READ}
+
+	vk.CmdPipelineBarrier(
+		cmd_buf,
+		{.TRANSFER},
+		{.FRAGMENT_SHADER},
+		{},
+		0,
+		nil,
+		0,
+		nil,
+		1,
+		&barrier,
+	)
+
+	end_single_time_commands(cmd_buf)
 }
 
 copy_buffer_to_image :: proc(buffer: vk.Buffer, image: vk.Image, w, h: u32) {
@@ -100,7 +218,12 @@ copy_buffer_to_image :: proc(buffer: vk.Buffer, image: vk.Image, w, h: u32) {
 }
 
 create_texture_image_view :: proc(texture: ^VkTexture) {
-	texture.texture_image_view = create_image_view(texture.texture_image, .R8G8B8A8_SRGB, {.COLOR})
+	texture.texture_image_view = create_image_view(
+		texture.texture_image,
+		.R8G8B8A8_SRGB,
+		{.COLOR},
+		texture.mip_levels,
+	)
 }
 
 create_texture_sampler :: proc(texture: ^VkTexture) {
@@ -123,7 +246,7 @@ create_texture_sampler :: proc(texture: ^VkTexture) {
 		mipmapMode              = .LINEAR,
 		mipLodBias              = 0,
 		minLod                  = 0,
-		maxLod                  = 0,
+		maxLod                  = vk.LOD_CLAMP_NONE,
 	}
 
 	vk_check(

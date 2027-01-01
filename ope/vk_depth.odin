@@ -7,13 +7,19 @@ create_depth_resources :: proc() {
 	create_image(
 		vk_context.swapchain.vk_extent.width,
 		vk_context.swapchain.vk_extent.height,
+		1,
 		depth_format,
 		.OPTIMAL,
 		{.DEPTH_STENCIL_ATTACHMENT},
 		&vk_context.depth_image,
 		&vk_context.depth_image_alloc,
 	)
-	vk_context.depth_image_view = create_image_view(vk_context.depth_image, depth_format, {.DEPTH})
+	vk_context.depth_image_view = create_image_view(
+		vk_context.depth_image,
+		depth_format,
+		{.DEPTH},
+		1,
+	)
 }
 
 find_depth_format :: proc() -> vk.Format {

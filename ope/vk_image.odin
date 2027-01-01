@@ -41,6 +41,7 @@ transition_image_layout :: proc(
 	src_stage_mask: vk.PipelineStageFlags2,
 	dst_stage_mask: vk.PipelineStageFlags2,
 	image_aspect_flags: vk.ImageAspectFlags,
+	mip_levels: u32,
 ) {
 	barrier := vk.ImageMemoryBarrier2 {
 		sType = .IMAGE_MEMORY_BARRIER_2,
@@ -56,7 +57,7 @@ transition_image_layout :: proc(
 		subresourceRange = {
 			aspectMask = image_aspect_flags,
 			baseMipLevel = 0,
-			levelCount = 1,
+			levelCount = mip_levels,
 			baseArrayLayer = 0,
 			layerCount = 1,
 		},
@@ -73,7 +74,7 @@ transition_image_layout :: proc(
 }
 
 create_image :: proc(
-	w, h: u32,
+	w, h, mip_levels: u32,
 	format: vk.Format,
 	tiling: vk.ImageTiling,
 	usage: vk.ImageUsageFlags,
@@ -84,7 +85,7 @@ create_image :: proc(
 		sType = .IMAGE_CREATE_INFO,
 		imageType = .D2,
 		extent = {width = u32(w), height = u32(h), depth = 1},
-		mipLevels = 1,
+		mipLevels = mip_levels,
 		arrayLayers = 1,
 		format = format,
 		tiling = tiling,
@@ -141,6 +142,7 @@ create_image_view :: proc(
 	img: vk.Image,
 	format: vk.Format,
 	aspect_flags: vk.ImageAspectFlags,
+	mip_levels: u32,
 ) -> (
 	image_view: vk.ImageView,
 ) {
@@ -152,7 +154,7 @@ create_image_view :: proc(
 		subresourceRange = {
 			aspectMask = aspect_flags,
 			baseMipLevel = 0,
-			levelCount = 1,
+			levelCount = mip_levels,
 			baseArrayLayer = 0,
 			layerCount = 1,
 		},
@@ -171,6 +173,7 @@ transition_image :: proc(
 	format: vk.Format,
 	old_layout: vk.ImageLayout,
 	new_layout: vk.ImageLayout,
+	mip_levels: u32,
 ) {
 	cmd_buf := begin_single_time_commands()
 
@@ -184,7 +187,7 @@ transition_image :: proc(
 		subresourceRange = {
 			aspectMask = {.COLOR},
 			baseMipLevel = 0,
-			levelCount = 1,
+			levelCount = mip_levels,
 			baseArrayLayer = 0,
 			layerCount = 1,
 		},
