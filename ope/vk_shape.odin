@@ -1,11 +1,10 @@
 package ope
 
-import vma "../lib/vma"
-import sdl "vendor:sdl3"
 import vk "vendor:vulkan"
 
 import "core:math/linalg"
 
+@(private)
 VkShape :: struct {
 	vertex_buffer:    vk.Buffer,
 	index_buffer:     vk.Buffer,
@@ -13,6 +12,7 @@ VkShape :: struct {
 	index_count:      u32,
 }
 
+@(private)
 vk_init_triangle :: proc() -> (triangle: VkShape) {
 	triangle.vertex_buffer = create_vertex_buffer(TRIANGLE_VERTICES)
 	triangle.has_index_buffer = false
@@ -20,6 +20,7 @@ vk_init_triangle :: proc() -> (triangle: VkShape) {
 	return
 }
 
+@(private)
 vk_init_quad :: proc() -> (quad: VkShape) {
 	quad.vertex_buffer = create_vertex_buffer(QUAD_VERTICES)
 	quad.index_buffer = create_index_buffer(QUAD_INDICES)
@@ -28,6 +29,7 @@ vk_init_quad :: proc() -> (quad: VkShape) {
 	return
 }
 
+@(private)
 vk_init_cube :: proc() -> (cube: VkShape) {
 	cube.vertex_buffer = create_vertex_buffer(CUBE_VERTICES)
 	cube.index_buffer = create_index_buffer(CUBE_INDICES)
@@ -36,6 +38,7 @@ vk_init_cube :: proc() -> (cube: VkShape) {
 	return
 }
 
+@(private)
 vk_draw_shape :: proc(
 	shape: ^VkShape,
 	texture: ^VkTexture,
@@ -106,6 +109,7 @@ vk_draw_shape :: proc(
 	}
 }
 
+@(private)
 vk_destroy_shape :: proc(shape: ^VkShape) {
 	vk.DeviceWaitIdle(vk_context.device.vk_device)
 	vk.DestroyBuffer(vk_context.device.vk_device, shape.vertex_buffer, nil)

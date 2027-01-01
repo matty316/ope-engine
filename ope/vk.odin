@@ -114,10 +114,12 @@ check :: proc(err: vkb.Error, message: string) {
 	}
 }
 
+@(private)
 device :: proc() -> vk.Device {
 	return vk_context.device.vk_device
 }
 
+@(private)
 command_buffer :: proc() -> vk.CommandBuffer {
 	return vk_context.command_buffers[vk_context.frame_index]
 }

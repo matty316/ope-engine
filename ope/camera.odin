@@ -4,17 +4,22 @@ import "core:math"
 import "core:math/linalg"
 import sdl "vendor:sdl3"
 
+@(private)
 PLAYER_HEIGHT :: 2
+@(private)
 MAX_PITCH_RAD :: linalg.RAD_PER_DEG * 89.0
 
+@(private)
 Movement_Direction :: enum {
 	Forward,
 	Backward,
 	Left,
 	Right,
 }
+@(private)
 Movement :: bit_set[Movement_Direction]
 
+@(private)
 Camera :: struct {
 	position:          [3]f32,
 	front:             [3]f32,
@@ -26,6 +31,7 @@ Camera :: struct {
 	mouse_sensitivity: f32,
 }
 
+@(private)
 camera :: proc(position: [3]f32 = {0, 0, 3}, up: [3]f32 = {0, 1, 0}) -> Camera {
 	c := Camera {
 		position          = position,
@@ -40,6 +46,7 @@ camera :: proc(position: [3]f32 = {0, 0, 3}, up: [3]f32 = {0, 1, 0}) -> Camera {
 	return c
 }
 
+@(private)
 update_camera_vecs :: proc(c: ^Camera) {
 	c.orientation = linalg.normalize(c.orientation)
 
@@ -48,12 +55,14 @@ update_camera_vecs :: proc(c: ^Camera) {
 	c.up = linalg.quaternion_mul_vector3(c.orientation, [3]f32{0, 1, 0})
 }
 
+@(private)
 get_view :: proc(c: ^Camera) -> matrix[4, 4]f32 {
 	rot := linalg.matrix4_from_quaternion_f32(conj(c.orientation))
 	trans := linalg.matrix4_translate_f32(-c.position)
 	return rot * trans
 }
 
+@(private)
 process_keyboard :: proc(c: ^Camera, movement: Movement, deltaTime: f32) {
 	velocity := c.speed * deltaTime
 
@@ -70,6 +79,7 @@ process_keyboard :: proc(c: ^Camera, movement: Movement, deltaTime: f32) {
 	c.position.y = PLAYER_HEIGHT
 }
 
+@(private)
 process_mouse :: proc(c: ^Camera, dx: f32, dy: f32) {
 	yaw_rad := linalg.to_radians(-dx * c.mouse_sensitivity)
 	pitch_rad := linalg.to_radians(-dy * c.mouse_sensitivity)
@@ -88,6 +98,7 @@ process_mouse :: proc(c: ^Camera, dx: f32, dy: f32) {
 	update_camera_vecs(c)
 }
 
+@(private)
 get_proj :: proc(window: ^sdl.Window) -> matrix[4, 4]f32 {
 	fov := f32(linalg.to_radians(45.0))
 
@@ -108,6 +119,7 @@ get_proj :: proc(window: ^sdl.Window) -> matrix[4, 4]f32 {
 	return z_zero_to_one * proj
 }
 
+@(private)
 get_model :: proc(
 	position: [3]f32,
 	rotation: [3]f32,

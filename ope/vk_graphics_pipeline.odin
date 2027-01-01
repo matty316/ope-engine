@@ -177,6 +177,7 @@ create_shader_module :: proc(code: []byte) -> (module: vk.ShaderModule) {
 	return
 }
 
+@(private)
 create_descriptor_pool :: proc() {
 	pool_sizes := []vk.DescriptorPoolSize {
 		{type = .UNIFORM_BUFFER, descriptorCount = u32(MAX_FRAMES_IN_FLIGHT)},
@@ -196,6 +197,7 @@ create_descriptor_pool :: proc() {
 	)
 }
 
+@(private)
 create_descriptor_set_layout :: proc() {
 	// 1. Set 0 Layout: UBO (binding = 0)
 	ubo_layout_binding := vk.DescriptorSetLayoutBinding {
@@ -241,6 +243,7 @@ create_descriptor_set_layout :: proc() {
 	)
 }
 
+@(private)
 create_uniform_descriptor_sets :: proc() {
 	layouts: [MAX_FRAMES_IN_FLIGHT]vk.DescriptorSetLayout
 	for i in 0 ..< MAX_FRAMES_IN_FLIGHT {
@@ -288,6 +291,7 @@ create_uniform_descriptor_sets :: proc() {
 	}
 }
 
+@(private)
 create_texture_descriptor_sets :: proc(texture: ^VkTexture) -> (descriptor_set: vk.DescriptorSet) {
 	alloc_info := vk.DescriptorSetAllocateInfo {
 		sType              = .DESCRIPTOR_SET_ALLOCATE_INFO,

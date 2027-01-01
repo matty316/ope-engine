@@ -73,6 +73,7 @@ transition_image_layout :: proc(
 	vk.CmdPipelineBarrier2(vk_context.command_buffers[vk_context.frame_index], &dependency_info)
 }
 
+@(private)
 create_image :: proc(
 	w, h, mip_levels: u32,
 	format: vk.Format,
@@ -114,6 +115,7 @@ create_image :: proc(
 	)
 }
 
+@(private)
 find_supported_format :: proc(
 	candidates: []vk.Format,
 	tiling: vk.ImageTiling,
@@ -138,6 +140,7 @@ find_supported_format :: proc(
 	os.exit(1)
 }
 
+@(private)
 create_image_view :: proc(
 	img: vk.Image,
 	format: vk.Format,
@@ -168,6 +171,7 @@ create_image_view :: proc(
 	return
 }
 
+@(private)
 transition_image :: proc(
 	img: vk.Image,
 	format: vk.Format,

@@ -3,6 +3,7 @@ package ope
 import vma "../lib/vma"
 import vk "vendor:vulkan"
 
+@(private)
 UBO :: struct {
 	vp: matrix[4, 4]f32,
 }
@@ -61,6 +62,7 @@ create_index_buffer :: proc(indices: []u16) -> (buffer: vk.Buffer) {
 	return
 }
 
+@(private)
 begin_single_time_commands :: proc() -> vk.CommandBuffer {
 	alloc_info := vk.CommandBufferAllocateInfo {
 		sType              = .COMMAND_BUFFER_ALLOCATE_INFO,
@@ -82,6 +84,7 @@ begin_single_time_commands :: proc() -> vk.CommandBuffer {
 	return cmd_buf
 }
 
+@(private)
 end_single_time_commands :: proc(command_buffer: vk.CommandBuffer) {
 	cmd_buf := command_buffer
 	vk.EndCommandBuffer(cmd_buf)
@@ -98,6 +101,7 @@ end_single_time_commands :: proc(command_buffer: vk.CommandBuffer) {
 	vk.FreeCommandBuffers(vk_context.device.vk_device, vk_context.command_pool, 1, &cmd_buf)
 }
 
+@(private)
 copy_buffer :: proc(src: vk.Buffer, dst: vk.Buffer, size: vk.DeviceSize) {
 	cmd_buf := begin_single_time_commands()
 
@@ -110,6 +114,7 @@ copy_buffer :: proc(src: vk.Buffer, dst: vk.Buffer, size: vk.DeviceSize) {
 	end_single_time_commands(cmd_buf)
 }
 
+@(private)
 create_uniform_buffers :: proc() {
 	size := size_of(UBO)
 

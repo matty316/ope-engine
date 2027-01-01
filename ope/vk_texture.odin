@@ -9,8 +9,10 @@ import vma "../lib/vma"
 import stbi "vendor:stb/image"
 import vk "vendor:vulkan"
 
+@(private)
 MAX_TEXTURES :: 100
 
+@(private)
 VkTexture :: struct {
 	texture_image:       vk.Image,
 	texture_image_alloc: vma.Allocation,
@@ -20,6 +22,7 @@ VkTexture :: struct {
 	mip_levels:          u32,
 }
 
+@(private)
 create_texture_image :: proc(path: cstring) -> (texture: VkTexture) {
 	w, h: i32
 	pixels := stbi.load(path, &w, &h, nil, 4)
@@ -83,6 +86,7 @@ create_texture_image :: proc(path: cstring) -> (texture: VkTexture) {
 	return
 }
 
+@(private)
 generate_mipmaps :: proc(image: vk.Image, format: vk.Format, w, h: i32, mip_levels: u32) {
 	props: vk.FormatProperties
 	vk.GetPhysicalDeviceFormatProperties(
@@ -195,6 +199,7 @@ generate_mipmaps :: proc(image: vk.Image, format: vk.Format, w, h: i32, mip_leve
 	end_single_time_commands(cmd_buf)
 }
 
+@(private)
 copy_buffer_to_image :: proc(buffer: vk.Buffer, image: vk.Image, w, h: u32) {
 	cmd_buf := begin_single_time_commands()
 
@@ -217,6 +222,7 @@ copy_buffer_to_image :: proc(buffer: vk.Buffer, image: vk.Image, w, h: u32) {
 	end_single_time_commands(cmd_buf)
 }
 
+@(private)
 create_texture_image_view :: proc(texture: ^VkTexture) {
 	texture.texture_image_view = create_image_view(
 		texture.texture_image,
@@ -226,6 +232,7 @@ create_texture_image_view :: proc(texture: ^VkTexture) {
 	)
 }
 
+@(private)
 create_texture_sampler :: proc(texture: ^VkTexture) {
 	properties: vk.PhysicalDeviceProperties
 	vk.GetPhysicalDeviceProperties(vk_context.physical_device.vk_physical_device, &properties)
@@ -255,6 +262,7 @@ create_texture_sampler :: proc(texture: ^VkTexture) {
 	)
 }
 
+@(private)
 vk_load_texture :: proc(path: cstring) -> (texture: VkTexture) {
 	texture = create_texture_image(path)
 	create_texture_image_view(&texture)
@@ -263,6 +271,7 @@ vk_load_texture :: proc(path: cstring) -> (texture: VkTexture) {
 	return
 }
 
+@(private)
 vk_destroy_texture :: proc(texture: ^VkTexture) {
 	vk.DeviceWaitIdle(device())
 	vk.DestroySampler(device(), texture.texture_sampler, nil)

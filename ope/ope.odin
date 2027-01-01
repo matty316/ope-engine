@@ -83,6 +83,7 @@ end_drawing :: proc() {
 	}
 }
 
+@(private)
 poll_events :: proc() {
 	event: sdl.Event
 	for sdl.PollEvent(&event) {
@@ -109,6 +110,7 @@ poll_events :: proc() {
 	}
 }
 
+@(private)
 process_inputs :: proc() {
 	keys := sdl.GetKeyboardState(nil)
 	movement: Movement
@@ -149,6 +151,7 @@ process_inputs :: proc() {
 	process_keyboard(&ope_context.camera, movement, ope_context.delta_time)
 }
 
+@(private)
 window :: proc() -> ^sdl.Window {
 	return ope_context.window
 }

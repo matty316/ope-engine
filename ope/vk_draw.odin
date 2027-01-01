@@ -222,6 +222,7 @@ end_record_command_buffer :: proc(image_index: u32) {
 	vk.EndCommandBuffer(vk_context.command_buffers[vk_context.frame_index])
 }
 
+@(private)
 update_uniform_buffer :: proc() {
 	view := get_view(&ope_context.camera)
 
