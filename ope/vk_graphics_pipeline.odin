@@ -97,7 +97,7 @@ create_graphics_pipeline :: proc() {
 	}
 
 	push_constants_range := []vk.PushConstantRange {
-		{stageFlags = {.VERTEX}, offset = 0, size = size_of(PushConstants)},
+		{stageFlags = {.VERTEX, .FRAGMENT}, offset = 0, size = size_of(PushConstants)},
 	}
 
 	set_layouts := [2]vk.DescriptorSetLayout {

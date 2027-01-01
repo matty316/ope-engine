@@ -16,7 +16,6 @@ Movement_Direction :: enum {
 	Left,
 	Right,
 }
-@(private)
 Movement :: bit_set[Movement_Direction]
 
 @(private)

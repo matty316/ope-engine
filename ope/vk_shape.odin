@@ -13,35 +13,38 @@ VkShape :: struct {
 }
 
 @(private)
-vk_init_triangle :: proc() -> (triangle: VkShape) {
-	triangle.vertex_buffer = create_vertex_buffer(TRIANGLE_VERTICES)
-	triangle.has_index_buffer = false
-	triangle.index_count = 3
+vk_init_shape :: proc(vertices: []Vertex, indices: []u16 = {}) -> (shape: VkShape) {
+	shape.vertex_buffer = create_vertex_buffer(vertices)
+	shape.has_index_buffer = len(indices) > 0
+	if shape.has_index_buffer {
+		shape.index_buffer = create_index_buffer(indices)
+		shape.index_count = u32(len(indices))
+	} else {
+		shape.index_count = u32(len(vertices))
+	}
 	return
 }
 
 @(private)
-vk_init_quad :: proc() -> (quad: VkShape) {
-	quad.vertex_buffer = create_vertex_buffer(QUAD_VERTICES)
-	quad.index_buffer = create_index_buffer(QUAD_INDICES)
-	quad.has_index_buffer = true
-	quad.index_count = 6
-	return
+vk_init_triangle :: proc() -> VkShape {
+	return vk_init_shape(TRIANGLE_VERTICES)
 }
 
 @(private)
-vk_init_cube :: proc() -> (cube: VkShape) {
-	cube.vertex_buffer = create_vertex_buffer(CUBE_VERTICES)
-	cube.index_buffer = create_index_buffer(CUBE_INDICES)
-	cube.has_index_buffer = true
-	cube.index_count = 36
-	return
+vk_init_quad :: proc() -> VkShape {
+	return vk_init_shape(QUAD_VERTICES, QUAD_INDICES)
+}
+
+@(private)
+vk_init_cube :: proc() -> VkShape {
+	return vk_init_shape(CUBE_VERTICES, CUBE_INDICES)
 }
 
 @(private)
 vk_draw_shape :: proc(
 	shape: ^VkShape,
 	texture: ^VkTexture,
+	color: [4]f32,
 	pos: [3]f32 = {0, 0, 0},
 	angle: f32 = 0,
 	rotation: [3]f32 = {1, 1, 1},
@@ -72,12 +75,13 @@ vk_draw_shape :: proc(
 
 	push_constants := PushConstants {
 		model = model,
+		color = color,
 	}
 
 	vk.CmdPushConstants(
 		vk_context.command_buffers[vk_context.frame_index],
 		vk_context.pipeline_layout,
-		{.VERTEX},
+		{.VERTEX, .FRAGMENT},
 		0,
 		size_of(push_constants),
 		&push_constants,

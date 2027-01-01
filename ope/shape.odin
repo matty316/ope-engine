@@ -4,6 +4,10 @@ Shape :: union {
 	VkShape,
 }
 
+init_shape :: proc(vertices: []Vertex, indices: []u16) -> Shape {
+	return vk_init_shape(vertices, indices)
+}
+
 init_triangle :: proc() -> Shape {
 	return vk_init_triangle()
 }
@@ -29,7 +33,8 @@ draw_floor :: proc(texture: ^Texture) {
 
 draw_shape :: proc(
 	shape: ^Shape,
-	texture: ^Texture,
+	texture: ^Texture = nil,
+	color: [4]f32 = {1, 1, 1, 1},
 	pos: [3]f32 = {0, 0, 0},
 	angle: f32 = 0,
 	rotation: [3]f32 = {1, 1, 1},
@@ -37,7 +42,8 @@ draw_shape :: proc(
 ) {
 	switch &s in shape {
 	case VkShape:
-		vk_draw_shape(&s, &texture.(VkTexture), pos, angle, rotation, scale)
+		tex := texture == nil ? &ope_context.white_texture : texture
+		vk_draw_shape(&s, &tex.(VkTexture), color, pos, angle, rotation, scale)
 	}
 }
 

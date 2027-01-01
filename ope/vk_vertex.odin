@@ -5,6 +5,7 @@ import vk "vendor:vulkan"
 @(private)
 PushConstants :: struct {
 	model: matrix[4, 4]f32,
+	color: [4]f32,
 }
 
 @(private)

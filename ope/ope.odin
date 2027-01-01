@@ -10,6 +10,10 @@ import stbi "vendor:stb/image"
 SCREEN_WIDTH :: 800
 SCREEN_HEIGHT :: 600
 
+Key :: sdl.Scancode
+GamepadButton :: sdl.GamepadButton
+GamepadAxis :: sdl.GamepadAxis
+
 @(private)
 OpeContext :: struct {
 	window:           ^sdl.Window,
@@ -18,10 +22,12 @@ OpeContext :: struct {
 	begin_drawing_ok: bool,
 	camera:           Camera,
 	gamepad:          ^sdl.Gamepad,
-	look_sensitivity: f32,
 	delta_time:       f32,
 	last_counter:     u64,
 	floor:            Shape,
+	mouse_rel:        [2]f32,
+	white_texture:    Texture,
+	black_texture:    Texture,
 }
 
 @(private)
@@ -29,7 +35,6 @@ ope_context: OpeContext
 
 init :: proc() {
 	ope_context.should_close = false
-	ope_context.look_sensitivity = 1000
 	ope_context.camera = camera()
 	stbi.set_flip_vertically_on_load(1)
 
@@ -54,10 +59,14 @@ init :: proc() {
 	init_vulkan()
 
 	ope_context.floor = init_quad()
+	ope_context.white_texture = load_texture("../textures/white.png")
+	ope_context.black_texture = load_texture("../textures/black.png")
 }
 
 cleanup :: proc() {
 	destroy_shape(&ope_context.floor)
+	destroy_texture(&ope_context.white_texture)
+	destroy_texture(&ope_context.black_texture)
 	vk_cleanup()
 	sdl.DestroyWindow(ope_context.window)
 }
@@ -72,7 +81,6 @@ begin_drawing :: proc() {
 		f32(now - ope_context.last_counter) / f32(sdl.GetPerformanceFrequency())
 	ope_context.last_counter = now
 	poll_events()
-	process_inputs()
 
 	ope_context.image_index, ope_context.begin_drawing_ok = begin_draw_frame()
 }
@@ -85,6 +93,7 @@ end_drawing :: proc() {
 
 @(private)
 poll_events :: proc() {
+	ope_context.mouse_rel = {0, 0}
 	event: sdl.Event
 	for sdl.PollEvent(&event) {
 		#partial switch event.type {
@@ -95,7 +104,8 @@ poll_events :: proc() {
 				ope_context.should_close = true
 			}
 		case .MOUSE_MOTION:
-			process_mouse(&ope_context.camera, event.motion.xrel, event.motion.yrel)
+			ope_context.mouse_rel.x += event.motion.xrel
+			ope_context.mouse_rel.y += event.motion.yrel
 		case .GAMEPAD_ADDED:
 			if ope_context.gamepad == nil {
 				ope_context.gamepad = sdl.OpenGamepad(event.gdevice.which)
@@ -110,48 +120,41 @@ poll_events :: proc() {
 	}
 }
 
-@(private)
-process_inputs :: proc() {
-	keys := sdl.GetKeyboardState(nil)
-	movement: Movement
-	if keys[sdl.Scancode.W] do movement += {.Forward}
-	if keys[sdl.Scancode.S] do movement += {.Backward}
-	if keys[sdl.Scancode.A] do movement += {.Left}
-	if keys[sdl.Scancode.D] do movement += {.Right}
+get_keys :: proc() -> [^]bool {
+	return sdl.GetKeyboardState(nil)
+}
 
+get_gamepad_button :: proc(b: GamepadButton) -> bool {
 	if pad := ope_context.gamepad; pad != nil {
-		if sdl.GetGamepadButton(pad, .DPAD_UP) do movement += {.Forward}
-		if sdl.GetGamepadButton(pad, .DPAD_DOWN) do movement += {.Backward}
-		if sdl.GetGamepadButton(pad, .DPAD_LEFT) do movement += {.Left}
-		if sdl.GetGamepadButton(pad, .DPAD_RIGHT) do movement += {.Right}
-
-		DEADZONE :: 0.15
-		lx := f32(sdl.GetGamepadAxis(pad, .LEFTX)) / 32767.0
-		ly := f32(sdl.GetGamepadAxis(pad, .LEFTY)) / 32767.0
-		if ly < -DEADZONE do movement += {.Forward}
-		if ly > DEADZONE do movement += {.Backward}
-		if lx < -DEADZONE do movement += {.Left}
-		if lx > DEADZONE do movement += {.Right}
-
-		rx := f32(sdl.GetGamepadAxis(pad, .RIGHTX)) / 32767.0
-		ry := f32(sdl.GetGamepadAxis(pad, .RIGHTY)) / 32767.0
-
-		mag := linalg.length([2]f32{rx, ry})
-		if mag > DEADZONE {
-			scale := (mag - DEADZONE) / (1.0 - DEADZONE) / mag
-			rx *= scale
-			ry *= scale
-
-			xoffset := rx * ope_context.look_sensitivity * ope_context.delta_time
-			yoffset := ry * ope_context.look_sensitivity * ope_context.delta_time
-			process_mouse(&ope_context.camera, xoffset, yoffset)
-		}
+		return sdl.GetGamepadButton(pad, b)
 	}
+	return false
+}
 
-	process_keyboard(&ope_context.camera, movement, ope_context.delta_time)
+get_gamepad_axis :: proc(a: GamepadAxis) -> f32 {
+	if pad := ope_context.gamepad; pad != nil {
+		return f32(sdl.GetGamepadAxis(pad, a)) / 32767.0
+	}
+	return 0.0
 }
 
 @(private)
 window :: proc() -> ^sdl.Window {
 	return ope_context.window
+}
+
+process_movement :: proc(movement: Movement) {
+	process_keyboard(&ope_context.camera, movement, ope_context.delta_time)
+}
+
+process_look :: proc(xoffset, yoffset: f32) {
+	process_mouse(&ope_context.camera, xoffset, yoffset)
+}
+
+delta_time :: proc() -> f32 {
+	return ope_context.delta_time
+}
+
+mouse_move :: proc() -> [2]f32 {
+	return ope_context.mouse_rel
 }

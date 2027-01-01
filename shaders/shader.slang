@@ -16,16 +16,17 @@ struct UBO {
 
 struct PushConstants {
   float4x4 model;
+  float4 color;
 };
 
-[[vk::push_constant]] PushConstants matrices;
+[[vk::push_constant]] PushConstants pc;
 [[vk::binding(0, 0)]] ConstantBuffer<UBO> ubo;
 [[vk::binding(0, 1)]] Sampler2D texture;
 
 [shader("vertex")]
 VertexOutput vertMain(VSInput in) {
   VertexOutput out;
-  out.pos = mul(ubo.vp, mul(matrices.model ,float4(in.pos, 1.0)));
+  out.pos = mul(ubo.vp, mul(pc.model ,float4(in.pos, 1.0)));
   out.norm = in.norm;
   out.uv = in.uv;
   return out;
@@ -33,5 +34,5 @@ VertexOutput vertMain(VSInput in) {
 
 [shader("fragment")]
 float4 fragMain(VertexOutput in) :SV_Target {
-  return texture.Sample(in.uv);
+  return texture.Sample(in.uv) * pc.color;
 }
