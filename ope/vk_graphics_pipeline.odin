@@ -276,7 +276,7 @@ create_uniform_descriptor_sets :: proc() {
 	}
 }
 
-create_texture_descriptor_sets :: proc(texture: ^Texture) -> (descriptor_set: vk.DescriptorSet) {
+create_texture_descriptor_sets :: proc(texture: ^VkTexture) -> (descriptor_set: vk.DescriptorSet) {
 	alloc_info := vk.DescriptorSetAllocateInfo {
 		sType              = .DESCRIPTOR_SET_ALLOCATE_INFO,
 		descriptorPool     = vk_context.descriptor_pool,

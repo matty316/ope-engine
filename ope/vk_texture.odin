@@ -10,7 +10,7 @@ import vk "vendor:vulkan"
 
 MAX_TEXTURES :: 100
 
-Texture :: struct {
+VkTexture :: struct {
 	texture_image:       vk.Image,
 	texture_image_alloc: vma.Allocation,
 	texture_image_view:  vk.ImageView,
@@ -18,7 +18,7 @@ Texture :: struct {
 	descriptor_set:      vk.DescriptorSet,
 }
 
-create_texture_image :: proc(path: cstring) -> (texture: Texture) {
+create_texture_image :: proc(path: cstring) -> (texture: VkTexture) {
 	w, h: i32
 	pixels := stbi.load(path, &w, &h, nil, 4)
 	size := w * h * 4
@@ -165,7 +165,7 @@ copy_buffer_to_image :: proc(buffer: vk.Buffer, image: vk.Image, w, h: u32) {
 	end_single_time_commands(cmd_buf)
 }
 
-create_texture_image_view :: proc(texture: ^Texture) {
+create_texture_image_view :: proc(texture: ^VkTexture) {
 	view_info := vk.ImageViewCreateInfo {
 		sType = .IMAGE_VIEW_CREATE_INFO,
 		image = texture.texture_image,
@@ -186,7 +186,7 @@ create_texture_image_view :: proc(texture: ^Texture) {
 	)
 }
 
-create_texture_sampler :: proc(texture: ^Texture) {
+create_texture_sampler :: proc(texture: ^VkTexture) {
 	properties: vk.PhysicalDeviceProperties
 	vk.GetPhysicalDeviceProperties(vk_context.physical_device.vk_physical_device, &properties)
 
@@ -215,7 +215,7 @@ create_texture_sampler :: proc(texture: ^Texture) {
 	)
 }
 
-load_texture :: proc(path: cstring) -> (texture: Texture) {
+vk_load_texture :: proc(path: cstring) -> (texture: VkTexture) {
 	texture = create_texture_image(path)
 	create_texture_image_view(&texture)
 	create_texture_sampler(&texture)
@@ -223,7 +223,7 @@ load_texture :: proc(path: cstring) -> (texture: Texture) {
 	return
 }
 
-destroy_texture :: proc(texture: ^Texture) {
+vk_destroy_texture :: proc(texture: ^VkTexture) {
 	vk.DeviceWaitIdle(device())
 	vk.DestroySampler(device(), texture.texture_sampler, nil)
 	vk.DestroyImageView(device(), texture.texture_image_view, nil)
