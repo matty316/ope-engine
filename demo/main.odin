@@ -7,7 +7,7 @@ import "../ope"
 LOOK_SENSITIVITY :: 1000
 
 main :: proc() {
-	ope.init()
+	ope.init(.Metal)
 	defer ope.cleanup()
 
 	texture := ope.load_texture("../textures/container.jpg")

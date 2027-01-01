@@ -1,7 +1,6 @@
 package ope
 
 import "core:fmt"
-import "core:math/linalg"
 import "core:os"
 
 import sdl "vendor:sdl3"
@@ -14,8 +13,14 @@ Key :: sdl.Scancode
 GamepadButton :: sdl.GamepadButton
 GamepadAxis :: sdl.GamepadAxis
 
+Backend :: enum {
+	Vulkan,
+	Metal,
+}
+
 @(private)
 OpeContext :: struct {
+	backend:          Backend,
 	window:           ^sdl.Window,
 	should_close:     bool,
 	image_index:      u32,
@@ -33,7 +38,8 @@ OpeContext :: struct {
 @(private)
 ope_context: OpeContext
 
-init :: proc() {
+init :: proc(backend: Backend = .Vulkan) {
+	ope_context.backend = backend
 	ope_context.should_close = false
 	ope_context.camera = camera()
 	stbi.set_flip_vertically_on_load(1)
@@ -46,7 +52,7 @@ init :: proc() {
 		"ope",
 		SCREEN_WIDTH,
 		SCREEN_HEIGHT,
-		{.VULKAN, .RESIZABLE, .HIGH_PIXEL_DENSITY},
+		{ope_context.backend == .Vulkan ? .VULKAN : .METAL, .RESIZABLE, .HIGH_PIXEL_DENSITY},
 	)
 	if ope_context.window == nil {
 		fmt.eprintfln("SDL Error: %s", sdl.GetError())
@@ -56,7 +62,10 @@ init :: proc() {
 	rel_mode_ok := sdl.SetWindowRelativeMouseMode(window(), true)
 	assert(rel_mode_ok)
 
-	init_vulkan()
+	if backend == .Vulkan do init_vulkan()
+	when ODIN_OS == .Darwin {
+		if backend == .Metal do init_metal()
+	}
 
 	ope_context.floor = init_quad()
 	ope_context.white_texture = load_texture("../textures/white.png")
@@ -67,7 +76,11 @@ cleanup :: proc() {
 	destroy_shape(&ope_context.floor)
 	destroy_texture(&ope_context.white_texture)
 	destroy_texture(&ope_context.black_texture)
-	vk_cleanup()
+	if backend(.Vulkan) {
+		vk_cleanup()
+	} else {
+		mtl_cleanup()
+	}
 	sdl.DestroyWindow(ope_context.window)
 }
 
@@ -82,12 +95,20 @@ begin_drawing :: proc() {
 	ope_context.last_counter = now
 	poll_events()
 
-	ope_context.image_index, ope_context.begin_drawing_ok = begin_draw_frame()
+	if backend(.Vulkan) {
+		ope_context.image_index, ope_context.begin_drawing_ok = begin_draw_frame()
+	} else {
+		mtl_begin_drawing()
+	}
 }
 
 end_drawing :: proc() {
-	if ope_context.begin_drawing_ok {
-		end_draw_frame(ope_context.image_index)
+	if backend(.Vulkan) {
+		if ope_context.begin_drawing_ok {
+			end_draw_frame(ope_context.image_index)
+		}
+	} else {
+		mtl_end_drawing()
 	}
 }
 
@@ -141,6 +162,11 @@ get_gamepad_axis :: proc(a: GamepadAxis) -> f32 {
 @(private)
 window :: proc() -> ^sdl.Window {
 	return ope_context.window
+}
+
+@(private)
+backend :: proc(b: Backend) -> bool {
+	return ope_context.backend == b
 }
 
 process_movement :: proc(movement: Movement) {
