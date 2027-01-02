@@ -86,7 +86,7 @@ end_draw_frame :: proc(image_index: u32) {
 	}
 
 	result := vk.QueuePresentKHR(vk_context.graphics_queue, &present_info)
-	if (result == .SUBOPTIMAL_KHR) || (result == .ERROR_OUT_OF_DATE_KHR) {
+	if result == .SUBOPTIMAL_KHR || result == .ERROR_OUT_OF_DATE_KHR || vk_context.frambuffer_resized {
 		vk_context.frambuffer_resized = false
 		recreate_swapchain()
 	} else {
@@ -251,8 +251,8 @@ update_uniform_buffer :: proc() {
 		far,
 	)
 	proj[1, 1] *= -1
-	proj[2, 2] = far / (near - far)
-	proj[2, 3] = (near * far) / (near - far)
+	// proj[2, 2] = far / (near - far)
+	// proj[2, 3] = (near * far) / (near - far)
 
 	ubo := UBO {
 		vp = proj * view,

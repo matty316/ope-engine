@@ -3,6 +3,7 @@ package ope
 import vkb "../lib/vkb"
 import sdl "vendor:sdl3"
 import vk "vendor:vulkan"
+import vma "../lib/vma"
 
 @(private)
 create_swapchain :: proc() {
@@ -45,7 +46,7 @@ destroy_swapchain :: proc() {
 @(private)
 recreate_swapchain :: proc() {
 	w, h: i32
-	sdl.GetWindowSize(ope_context.window, &w, &h)
+	sdl.GetWindowSizeInPixels(ope_context.window, &w, &h)
 
 	for w == 0 || h == 0 && ope_context.should_close {
 		sdl.GetWindowSize(ope_context.window, &w, &h)
@@ -59,8 +60,13 @@ recreate_swapchain :: proc() {
 	vk.DeviceWaitIdle(vk_context.device.vk_device)
 
 	destroy_swapchain()
+	vk.DestroyImageView(device(), vk_context.color_image_view, nil)
+	vma.DestroyImage(vk_context.allocator, vk_context.color_image, vk_context.color_image_alloc)
+	vk.DestroyImageView(device(), vk_context.depth_image_view, nil)
+	vma.DestroyImage(vk_context.allocator, vk_context.depth_image, vk_context.depth_image_alloc)
 
 	create_swapchain()
 	create_image_views()
 	create_depth_resources()
+	create_color_resources()
 }

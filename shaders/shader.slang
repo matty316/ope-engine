@@ -11,7 +11,7 @@ struct VertexOutput {
 };
 
 struct UBO {
-  float4x4 vp;
+  column_major float4x4 vp;
 };
 
 struct PushConstants {

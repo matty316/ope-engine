@@ -170,6 +170,8 @@ poll_events :: proc() {
 				sdl.CloseGamepad(ope_context.gamepad)
 				ope_context.gamepad = nil
 			}
+		case .WINDOW_RESIZED:
+		vk_context.frambuffer_resized = true
 		}
 	}
 }
