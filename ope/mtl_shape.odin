@@ -1,6 +1,8 @@
 #+build darwin
 package ope
 
+import "core:math/linalg"
+
 import ns "core:sys/darwin/Foundation"
 import mtl "vendor:darwin/Metal"
 
@@ -36,8 +38,28 @@ mtl_init_cube :: proc() -> MtlShape {
 	return mtl_init_shape(CUBE_VERTICES, CUBE_INDICES)
 }
 
-mtl_draw_shape :: proc(shape: ^MtlShape) {
+mtl_draw_shape :: proc(
+	shape: ^MtlShape,
+	texture: ^MtlTexture,
+	color: [4]f32,
+	pos: [3]f32,
+	angle: f32,
+	rotation: [3]f32,
+	scale: [3]f32,
+) {
+	model := linalg.MATRIX4F32_IDENTITY
+	model *= linalg.matrix4_translate_f32(pos)
+	model *= linalg.matrix4_rotate_f32(f32(linalg.to_radians(angle)), rotation)
+	model *= linalg.matrix4_scale_f32(scale)
+	mtl_context.matrices.model = model
+	mtl_context.render_command_encoder->setVertexBytes(
+		&mtl_context.matrices,
+		size_of(Matrices),
+		11,
+	)
+
 	mtl_context.render_command_encoder->setVertexBuffer(shape.vertex_buffer, 0, 0)
+	mtl_context.render_command_encoder->setFragmentTexture(texture.texture, 0)
 	if shape.has_index_buffer {
 		mtl_context.render_command_encoder->drawIndexedPrimitives(
 			.Triangle,

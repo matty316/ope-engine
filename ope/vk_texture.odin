@@ -24,13 +24,8 @@ VkTexture :: struct {
 
 @(private)
 create_texture_image :: proc(path: cstring) -> (texture: VkTexture) {
-	w, h: i32
-	pixels := stbi.load(path, &w, &h, nil, 4)
-	size := w * h * 4
-	if pixels == nil {
-		fmt.eprintfln("unable to load image")
-		os.exit(1)
-	}
+	pixels, w, h, size := load_image(path)
+	defer stbi.image_free(pixels)
 
 	texture.mip_levels = u32(math.floor(math.log2(math.max(f32(w), f32(h))))) + 1
 
@@ -58,7 +53,6 @@ create_texture_image :: proc(path: cstring) -> (texture: VkTexture) {
 	)
 
 	mem.copy(alloc_info.pMappedData, pixels, int(size))
-	stbi.image_free(pixels)
 
 	create_image(
 		u32(w),

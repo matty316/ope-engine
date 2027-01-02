@@ -48,6 +48,12 @@ init :: proc(b: Backend = .Vulkan) {
 		}
 	}
 
+	if backend(.Vulkan) {
+		fmt.println("vulkan selected")
+	} else {
+		fmt.println("metal selected")
+	}
+
 	ope_context.should_close = false
 	ope_context.camera = camera()
 	stbi.set_flip_vertically_on_load(1)

@@ -8,15 +8,25 @@ struct VertexIn {
 };
 
 struct VertexOut {
-  float4 pos;
+  float4 pos [[position]];
   float3 norm;
   float2 uv;
 };
 
-vertex float4 vertexShader(VertexIn in [[stage_in]]) {
-    return float4(in.pos, 1.0);
+struct Matrices {
+  float4x4 model;
+  float4x4 vp;
+};
+
+vertex VertexOut vertexShader(VertexIn in [[stage_in]], constant Matrices &matrices [[buffer(11)]]) {
+    VertexOut out;
+    out.pos = matrices.vp * matrices.model * float4(in.pos, 1.0);
+    out.norm = in.norm;
+    out.uv = in.uv;
+    return out;
   }
 
-  fragment float4 fragmentShader(float4 vertexOutPositions[[stage_in]]) {
-    return float4(182.0f/255.0f, 240.0f/255.0f, 228.0f/255.0f, 1.0f);
+  fragment float4 fragmentShader(VertexOut in [[stage_in]], texture2d<float> diffuse [[texture(0)]]) {
+    constexpr sampler textureSampler (mag_filter::linear, min_filter::linear);
+    return diffuse.sample(textureSampler, in.uv);
   }

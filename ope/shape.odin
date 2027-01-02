@@ -84,7 +84,16 @@ draw_shape :: proc(
 		vk_draw_shape(&shape.(VkShape), &tex.(VkTexture), color, pos, angle, rotation, scale)
 	} else {
 		when ODIN_OS == .Darwin {
-			mtl_draw_shape(&shape.(MtlShape))
+			tex := texture == nil ? &ope_context.white_texture : texture
+			mtl_draw_shape(
+				&shape.(MtlShape),
+				&tex.(MtlTexture),
+				color,
+				pos,
+				angle,
+				rotation,
+				scale,
+			)
 		}
 	}
 }

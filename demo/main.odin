@@ -14,7 +14,7 @@ main :: proc() {
 	defer ope.destroy_texture(&texture)
 
 	v, i := generate_sphere()
-	shape := ope.init_shape(v[:], i[:])
+	shape := ope.init_cube()
 	defer ope.destroy_shape(&shape)
 
 	for !ope.window_should_close() {
@@ -23,7 +23,7 @@ main :: proc() {
 		ope.begin_drawing()
 		defer ope.end_drawing()
 
-		ope.draw_shape(&shape, color = {1, 0, 0, 1})
+		ope.draw_shape(&shape, &texture)
 	}
 }
 
