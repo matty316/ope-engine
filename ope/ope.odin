@@ -38,7 +38,7 @@ OpeContext :: struct {
 @(private)
 ope_context: OpeContext
 
-init :: proc(b: Maybe(Backend) = nil) {
+init :: proc(b: Maybe(Backend) = nil, fullscreen := true) {
 	if b == nil {
 		when ODIN_OS == .Darwin {
 			ope_context.backend = .Metal
@@ -70,12 +70,17 @@ init :: proc(b: Maybe(Backend) = nil) {
 
 	assert(sdl_ok)
 
-	ope_context.window = sdl.CreateWindow(
-		"ope",
-		SCREEN_WIDTH,
-		SCREEN_HEIGHT,
-		{ope_context.backend == .Vulkan ? .VULKAN : .METAL, .RESIZABLE, .HIGH_PIXEL_DENSITY},
-	)
+	flags: sdl.WindowFlags = {
+		ope_context.backend == .Vulkan ? .VULKAN : .METAL,
+		.RESIZABLE,
+		.HIGH_PIXEL_DENSITY,
+	}
+
+	if fullscreen {
+		flags += {.FULLSCREEN}
+	}
+
+	ope_context.window = sdl.CreateWindow("ope", SCREEN_WIDTH, SCREEN_HEIGHT, flags)
 	if ope_context.window == nil {
 		fmt.eprintfln("SDL Error: %s", sdl.GetError())
 		os.exit(1)
