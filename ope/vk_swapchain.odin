@@ -16,7 +16,10 @@ create_swapchain :: proc() {
 		vk.SurfaceFormatKHR{format = swapchain_image_format, colorSpace = .SRGB_NONLINEAR},
 	)
 	vkb.swapchain_builder_set_desired_present_mode(&builder, vk.PresentModeKHR.FIFO)
-	vkb.swapchain_builder_set_desired_extent(&builder, SCREEN_WIDTH, SCREEN_HEIGHT)
+	w, h: i32
+	sdl.GetWindowSizeInPixels(ope_context.window, &w, &h)
+
+	vkb.swapchain_builder_set_desired_extent(&builder, u32(w), u32(h))
 	vkb.swapchain_builder_add_image_usage_flags(&builder, {vk.ImageUsageFlag.TRANSFER_DST})
 
 	check(
