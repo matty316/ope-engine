@@ -38,8 +38,16 @@ OpeContext :: struct {
 @(private)
 ope_context: OpeContext
 
-init :: proc(b: Backend = .Vulkan) {
-	ope_context.backend = b
+init :: proc(b: Maybe(Backend) = nil) {
+	if b == nil {
+		when ODIN_OS == .Darwin {
+			ope_context.backend = .Metal
+		} else {
+			ope_context.backend = .Vulkan
+		}
+	} else {
+		ope_context.backend = b.(Backend)
+	}
 
 	if backend(.Metal) {
 		when ODIN_OS != .Darwin {
