@@ -9,6 +9,7 @@ create_depth_resources :: proc() {
 		vk_context.swapchain.vk_extent.width,
 		vk_context.swapchain.vk_extent.height,
 		1,
+		{vk_context.msaa_samples},
 		depth_format,
 		.OPTIMAL,
 		{.DEPTH_STENCIL_ATTACHMENT},

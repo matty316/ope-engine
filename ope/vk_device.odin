@@ -12,6 +12,7 @@ import vk "vendor:vulkan"
 
 @(private)
 init_device :: proc() {
+	vk_context.msaa_samples = ._1
 	vk_context.frambuffer_resized = false
 
 	builder: vkb.Instance_Builder
@@ -40,6 +41,7 @@ init_device :: proc() {
 
 	features := vk.PhysicalDeviceFeatures {
 		samplerAnisotropy = true,
+		sampleRateShading = true,
 	}
 
 	features_11 := vk.PhysicalDeviceVulkan11Features {
@@ -100,6 +102,7 @@ init_device :: proc() {
 		vma.CreateAllocator(vma_create_info, &vk_context.allocator),
 		"cannot create vma allocator",
 	)
+	vk_context.msaa_samples = vk_get_max_usable_sample_count()
 }
 
 @(private)

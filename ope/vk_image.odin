@@ -76,6 +76,7 @@ transition_image_layout :: proc(
 @(private)
 create_image :: proc(
 	w, h, mip_levels: u32,
+	num_samples: vk.SampleCountFlags,
 	format: vk.Format,
 	tiling: vk.ImageTiling,
 	usage: vk.ImageUsageFlags,
@@ -93,7 +94,7 @@ create_image :: proc(
 		initialLayout = .UNDEFINED,
 		usage = usage,
 		sharingMode = .EXCLUSIVE,
-		samples = {._1},
+		samples = num_samples,
 	}
 
 	img_alloc_create_info := vma.AllocationCreateInfo {

@@ -58,6 +58,7 @@ create_texture_image :: proc(path: cstring) -> (texture: VkTexture) {
 		u32(w),
 		u32(h),
 		texture.mip_levels,
+		{._1},
 		.R8G8B8A8_SRGB,
 		.OPTIMAL,
 		{.TRANSFER_DST, .SAMPLED, .TRANSFER_SRC},

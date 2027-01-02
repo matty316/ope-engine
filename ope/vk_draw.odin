@@ -116,6 +116,18 @@ begin_record_command_buffer :: proc(image_index: u32) {
 	)
 
 	transition_image_layout(
+		vk_context.color_image,
+		.UNDEFINED,
+		.COLOR_ATTACHMENT_OPTIMAL,
+		{.COLOR_ATTACHMENT_WRITE},
+		{.COLOR_ATTACHMENT_WRITE},
+		{.COLOR_ATTACHMENT_OUTPUT},
+		{.COLOR_ATTACHMENT_OUTPUT},
+		{.COLOR},
+		1,
+	)
+
+	transition_image_layout(
 		vk_context.depth_image,
 		.UNDEFINED,
 		.DEPTH_ATTACHMENT_OPTIMAL,
@@ -132,12 +144,15 @@ begin_record_command_buffer :: proc(image_index: u32) {
 	}
 
 	attachment_info := vk.RenderingAttachmentInfo {
-		sType       = .RENDERING_ATTACHMENT_INFO,
-		imageView   = vk_context.swapchain_image_views[image_index],
-		imageLayout = .COLOR_ATTACHMENT_OPTIMAL,
-		loadOp      = .CLEAR,
-		storeOp     = .STORE,
-		clearValue  = clear_color,
+		sType              = .RENDERING_ATTACHMENT_INFO,
+		imageView          = vk_context.color_image_view,
+		imageLayout        = .COLOR_ATTACHMENT_OPTIMAL,
+		resolveMode        = {.AVERAGE},
+		resolveImageView   = vk_context.swapchain_image_views[image_index],
+		resolveImageLayout = .COLOR_ATTACHMENT_OPTIMAL,
+		loadOp             = .CLEAR,
+		storeOp            = .STORE,
+		clearValue         = clear_color,
 	}
 
 	clear_depth := vk.ClearValue {

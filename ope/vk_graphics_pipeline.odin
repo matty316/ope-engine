@@ -79,8 +79,9 @@ create_graphics_pipeline :: proc() {
 
 	multisampling := vk.PipelineMultisampleStateCreateInfo {
 		sType                = .PIPELINE_MULTISAMPLE_STATE_CREATE_INFO,
-		rasterizationSamples = {._1},
-		sampleShadingEnable  = false,
+		rasterizationSamples = {vk_context.msaa_samples},
+		sampleShadingEnable  = true,
+		minSampleShading     = 0.2,
 	}
 
 	color_blend_attachment := vk.PipelineColorBlendAttachmentState {

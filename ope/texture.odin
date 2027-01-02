@@ -5,9 +5,15 @@ import "core:os"
 
 import stbi "vendor:stb/image"
 
-Texture :: union {
-	VkTexture,
-	MtlTexture,
+when ODIN_OS == .Darwin {
+	Texture :: union {
+		VkTexture,
+		MtlTexture,
+	}
+} else {
+	Texture :: union {
+		VkTexture,
+	}
 }
 
 load_texture :: proc(path: cstring) -> Texture {

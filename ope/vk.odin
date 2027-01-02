@@ -41,6 +41,10 @@ VkContext :: struct {
 	depth_image:                 vk.Image,
 	depth_image_alloc:           vma.Allocation,
 	depth_image_view:            vk.ImageView,
+	msaa_samples:                vk.SampleCountFlag,
+	color_image:                 vk.Image,
+	color_image_alloc:           vma.Allocation,
+	color_image_view:            vk.ImageView,
 }
 
 @(private)
@@ -56,6 +60,7 @@ init_vulkan :: proc() {
 	create_graphics_pipeline()
 	create_command_pool()
 	create_descriptor_pool()
+	create_color_resources()
 	create_depth_resources()
 	create_uniform_buffers()
 	create_uniform_descriptor_sets()
@@ -67,6 +72,8 @@ init_vulkan :: proc() {
 vk_cleanup :: proc() {
 	vk.DeviceWaitIdle(vk_context.device.vk_device)
 
+	vk.DestroyImageView(device(), vk_context.color_image_view, nil)
+	vma.DestroyImage(vk_context.allocator, vk_context.color_image, vk_context.color_image_alloc)
 	vk.DestroyImageView(device(), vk_context.depth_image_view, nil)
 	vma.DestroyImage(vk_context.allocator, vk_context.depth_image, vk_context.depth_image_alloc)
 
